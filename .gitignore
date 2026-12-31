@@ -1,0 +1,4 @@
+# Dépôt de publication : seul le README est suivi. Les installateurs vont dans les versions (Releases).
+*
+!.gitignore
+!README.md
