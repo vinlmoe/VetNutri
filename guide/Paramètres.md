@@ -1,0 +1,197 @@
+# Paramètres
+
+La roue dentée de l’écran principal ouvre les paramètres, en huit onglets.
+
+| **Onglet**                    | **À quoi il sert**                                                                                                                                                                                            |
+|:------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Interface**                 | taille de l’interface (50 à 200 %)                                                                                                                                                                            |
+| **Préférences**               | coordonnées du praticien pour l’ordonnance ; unité d’expression des besoins par espèce                                                                                                                        |
+| **Import/Export**             | échanges de données (animaux, aliments, recettes, équations, références, conseils)                                                                                                                            |
+| **Excel**                     | export et import des aliments en CSV compatible Excel                                                                                                                                                         |
+| **Recettes**                  | recettes enregistrées depuis les rations                                                                                                                                                                      |
+| **Administration**            | réimport des données initiales, sauvegardes, import VetNutri 2, maintenance                                                                                                                                   |
+| **Compte et synchronisation** | serveur, connexion, espace, état de la synchronisation, conflits, envois refusés, propositions, données d’anciens espaces                                                                                     |
+| **Documents**                 | modules pour Word, PowerPoint et LaTeX ([Valeurs, tableaux et graphiques dans vos documents](Documents-Word-PowerPoint-et-LaTeX.md)) ; absent sur téléphone et tablette |
+
+## Préférences : à faire dès l’installation
+
+Saisissez vos informations (nom, numéro d’ordre, adresse, téléphone, e-mail), reprises sur l’ordonnance, puis cliquez sur **Enregistrer**. La section **Expression des besoins par espèce** fixe l’unité d’expression des besoins (par exemple « par 1000 kcal »).
+
+![Préférences.](images/30_param_preferences.png)
+
+*Préférences.*
+
+- **①** Les onglets des paramètres.
+- **②** Les coordonnées du praticien, reprises sur l’ordonnance.
+- **③** **Enregistrer** les coordonnées.
+- **④** **Expression des besoins par espèce** : l’unité dans laquelle les besoins sont affichés.
+- **⑤** Cliquez sur une espèce pour changer son unité (par exemple « par 1000 kcal »).
+
+## Interface
+
+![Taille de l’interface.](images/29_param_interface.png)
+
+*Taille de l’interface.*
+
+L’échelle agrandit ou réduit tout l’écran : textes, boutons, champs et fenêtres. Sur un écran étroit, une grande échelle fait passer l’application à la disposition d’un téléphone. Le réglage est gardé sur l’appareil ; dans la version web, seulement jusqu’à la fermeture de la page.
+
+## Import, export et Excel
+
+L’onglet **Import/Export** exporte et importe des données au format API, avec une sélection avancée, et importe des aliments, des animaux ou des références nutritionnelles (`.vbnr.json`).
+
+Dans un fichier de références, chaque besoin indique son unité : par Mcal (par 1000 kcal), par kg de poids, par kg de poids métabolique, par kg de matière sèche, en valeur absolue ou en ratio. Un besoin dont l’unité n’est pas reconnue (par exemple « DM ») n’est pas importé : il apparaît dans le compte rendu de l’import, pour que vous corrigiez le fichier.
+
+![Import et export de données.](images/31_param_import_export.png)
+
+*Import et export de données.*
+
+L’onglet **Excel** exporte et importe les aliments en CSV : séparateur point-virgule, encodage UTF-8, une ligne d’en-têtes, une colonne par nutriment avec l’unité dans l’en-tête. Une prévisualisation permet de vérifier les données avant de confirmer l’import. Si des colonnes portent un nutriment que l’application ne connaît pas, elle demande à la fin lesquels créer ; les valeurs des autres sont oubliées.
+
+![Import et export Excel des aliments.](images/32_param_excel.png)
+
+*Import et export Excel des aliments.*
+
+## Recettes
+
+![Recettes enregistrées.](images/33_param_recettes.png)
+
+*Recettes enregistrées.*
+
+## Administration
+
+![Administration de la base.](images/34_param_administration.png)
+
+*Administration de la base.*
+
+- **①** Relancer l’import automatique des données initiales (aliments, référentiels, conseils).
+- **②** **Gérer les sauvegardes** ([Sauvegardes](Paramètres.md#sauvegardes)).
+- **③** Importer les données d’une installation VetNutri 2.
+- **④** Ajouter une même référence bibliographique à de nombreux aliments.
+- **⑤** Les actions irréversibles : vider une base de données.
+
+> **Attention**
+>
+> Les boutons rouges **Vider la base de données…** suppriment définitivement les aliments, les animaux, les référentiels, les équations ou les bibliographies. Faites une sauvegarde avant de les utiliser.
+
+Quand l’appareil est associé à un espace (onglet **Compte et synchronisation**), la base d’aliments, de référentiels, d’équations et de références est gérée par le serveur : l’import automatique et l’effacement de ces tables sont désactivés, et la suppression des animaux est aussi faite dans l’espace à la synchronisation suivante. Après un changement d’espace, les fiches de l’espace quitté restent sur l’appareil sans être envoyées au nouvel espace ; l’onglet **Compte et synchronisation** propose de les retirer.
+
+## Sauvegardes
+
+**Administration** \> **Gérer les sauvegardes** liste les sauvegardes avec leur date, leur contenu et leur taille. **Nouvelle sauvegarde** en crée une ; sur chaque ligne, une icône la restaure et une autre la supprime.
+
+![Gestion des sauvegardes.](images/35_sauvegardes.png)
+
+*Gestion des sauvegardes.*
+
+- **①** **Nouvelle sauvegarde**.
+- **②** La date et le fichier de la sauvegarde.
+- **③** Son contenu : animaux, aliments, équations, conseils, et sa taille.
+- **④** Restaurer cette sauvegarde : ses données sont fusionnées avec les données actuelles, après une sauvegarde automatique préalable.
+- **⑤** Supprimer la sauvegarde.
+
+> **À retenir**
+>
+> Faites une sauvegarde avant toute opération importante : import massif, vidage d’une base, changement d’ordinateur. Copiez de temps en temps une sauvegarde hors de l’ordinateur.
+
+## Analyses croisées
+
+**Quand l’utiliser ?** Pour comparer de nombreuses consultations : travaux dirigés, séries de cas, examens.
+
+Ouvrez-les avec l’icône **Analyses croisées**, à gauche des paramètres dans la barre de la liste des animaux ([figure](Écran-principal.md)). Filtrez par espèce, mots-clés, identifiant d’examen ou d’exercice (bouton **Filtres**), cochez les consultations, puis ouvrez l’analyse ou la notation. Le résumé de droite compte toutes les consultations cochées, même celles masquées par un filtre : ce sont elles que l’analyse utilise.
+
+L’analyse affiche les rations actuelles, proposées ou toutes, et deux onglets :
+
+- **Graphique** : Un nutriment ou un rapport (liste avec recherche), en barres par ration (triables par valeur) ou en boîtes à moustaches actuelles / proposées, avec moyenne, écart-type, médiane, minimum et maximum de la série.
+- **Statistiques** : Pour chaque nutriment, les rations actuelles et proposées côte à côte et l’écart relatif des moyennes. Les nutriments non renseignés d’une ration sont écartés de ses statistiques ($`n`$ indique le nombre de rations retenues).
+
+![Analyses croisées.](images/36_analyses_croisees.png)
+
+*Analyses croisées.*
+
+**Notation d’un examen.** **Ouvrir la notation** propose les examens et exercices présents dans les copies, puis quatre étapes, toujours visibles en haut de l’écran :
+
+- **Copies** : Importer un lot de fichiers JSON (**Choisir les fichiers JSON…** ; sur ordinateur, un dossier entier) ou le CSV de Moodle (liens jsonbin). Pour une nouvelle notation, saisir l’examen et l’exercice avec **Autre examen…**, puis importer : les copies sans examen y sont rattachées, et le nom du fichier sert de numéro d’étudiant manquant. La liste signale les copies sans numéro d’étudiant et les numéros en double (chaque copie garde sa propre note).
+- **Analyse** : Distribution de chaque mesure sur les copies, avec le nombre de copies comprises dans les bornes choisies ; **Ajouter au barème** en fait un critère. Seule la première ration proposée de chaque copie compte ; les copies sans ration proposée sont signalées.
+- **Barème** : Sections activables (ingrédients exigés ou interdits, quantité, densité énergétique en kcal/g, nutriments, référentiel, conseils) et critères personnalisés. Le total des points est comparé à la note maximale ; **Ramener le total du barème sur la note maximale** rend la note proportionnelle aux points obtenus. Une section active sans condition est signalée : elle ne rapporte aucun point.
+- **Notes** : Moyenne, médiane, répartition des notes et réussite par critère (un critère validé par presque toutes les copies, ou par aucune, ne départage pas les étudiants), puis le détail de chaque copie et sa note manuelle éventuelle.
+
+**Voir la copie** (étapes **Copies** et **Notes**) ouvre la fiche de l’animal en lecture seule : rien n’y est enregistré, et le bouton **Retour à la notation** ramène à l’étape quittée, sans perdre les notes calculées. **Enregistrer la notation** réunit dans un seul fichier le barème, ses versions, les notes et les copies (animaux, consultations, aliments et référentiels utilisés) ; **Reprendre une notation…** restaure ce fichier, y compris sur un autre poste.
+
+## Compte et synchronisation
+
+**Est-ce obligatoire ?** Non. Sans compte, l’application fonctionne comme avant, entièrement sur l’appareil. Un compte sert à retrouver ses dossiers sur plusieurs appareils et dans la version web, à travailler à plusieurs dans un cabinet ou une école, à rendre et noter des examens en ligne et à proposer des fiches pour la base partagée.
+
+**Créer un compte.** Depuis la version web ([Version web](Version-web.md)), **Créer un compte** sur l’écran de connexion : adresse, mot de passe, nom affiché, profession, numéro d’ordre et clé d’invitation facultatifs, et la case d’acceptation des conditions d’utilisation et de la politique de confidentialité (jamais cochée d’avance ; les deux textes s’ouvrent par les liens sous le formulaire). Confirmez votre adresse par le lien reçu ; un administrateur valide ensuite le compte, sauf si une clé d’invitation d’un cabinet ou d’une école l’a déjà rattaché.
+
+**Mot de passe oublié ?** Le lien est sur la page de connexion de la version web et sous le mot de passe dans l’application. Indiquez l’adresse du compte, puis ouvrez le lien reçu par courriel : il est valable une heure et ne sert qu’une fois. Le nouveau mot de passe ferme toutes les sessions ouvertes et détache un compte Google ou Apple relié. Le code de double authentification reste demandé.
+
+**Associer l’appareil**, Paramètres \> **Compte et synchronisation** :
+
+1.  **Serveur** : saisissez l’adresse du serveur, puis **Enregistrer l’adresse**.
+2.  **Connexion** : adresse électronique, mot de passe et, s’il est demandé, le code de double authentification (ou un code de secours).
+3.  **Espace synchronisé** : choisissez l’espace (personnel, cabinet ou école ; votre rôle est indiqué). Au premier choix, une fenêtre récapitule les données de l’appareil par table : **Envoyer** les copie dans l’espace, **Ne pas envoyer (rester local)** laisse l’appareil tel qu’il était.
+
+Ensuite la synchronisation tourne seule ; **Synchroniser maintenant** la relance. Ce qui a été fait sur les autres postes arrive au retour dans l’application, à l’ouverture d’une fiche, puis de lui-même : au bout d’une à cinq minutes si d’autres postes travaillent dans l’espace, de dix minutes sinon. Un poste laissé sans y toucher ne demande rien au serveur. Hors ligne, les modifications sont gardées et partent à la reconnexion. La section **État** indique la dernière synchronisation, les modifications en attente, les envois refusés et la version de la base partagée.
+
+**Mise à jour demandée.** Une application plus ancienne que le site ne se synchronise plus : un bandeau l’annonce et **Mettre à jour l’application** ouvre la page de téléchargement. Vous pouvez continuer à travailler ; vos modifications restent sur l’appareil et partent après la mise à jour.
+
+**Une même fiche modifiée sur deux postes.** Rien n’est effacé sans vous le demander.
+
+- Vous avez changé le poids, votre collègue l’observation : les deux modifications sont gardées, sans question.
+- Vous avez changé tous les deux le même champ : la valeur déjà enregistrée reste en place, la vôtre est gardée. Un bandeau le dit en haut de l’écran ; **Choisir** montre les deux versions côte à côte, avec l’auteur et la date de l’autre. **Garder la version enregistrée** abandonne la vôtre, **Reprendre ma version** la remet en place ; décochez un champ pour y garder la valeur enregistrée.
+- Vous avez modifié tous les deux la même ration : les deux rations sont dans la consultation, la vôtre avec la mention « autre version ». Elles ne sont jamais mélangées. Gardez l’une, l’autre ou les deux.
+- L’un a supprimé la fiche, l’autre l’a modifiée : elle est gardée. Supprimez-la de nouveau si c’est voulu.
+
+**Plus tard** referme le bandeau ; les choix en attente restent dans **Conflits (versions écartées)**, avec les autres versions écartées. Un envoi refusé (rôle en lecture seule, fiche partagée modifiée sur l’appareil…) est listé dans **Envois refusés**, avec **Réessayer**.
+
+**Base partagée et groupes.** Les fiches de la base partagée et celles qu’un groupe partage avec votre espace sont en lecture seule ; un bandeau l’indique en haut de la fiche avec **Dupliquer dans ma base** et **Demander une révision**. Une fiche de votre espace peut être soumise par **Proposer pour la base partagée** ; leur suivi est dans **Mes propositions pour la base partagée**. Quand un aliment utilisé dans une ration a une nouvelle version, la ration propose **Mettre à jour**.
+
+**Changer d’espace ou arrêter.** Changer d’espace demande confirmation ; les fiches de l’espace quitté restent sur l’appareil, ne partent plus et peuvent être retirées (**Données d’anciens espaces**). **Se déconnecter** ferme la session sans dissocier l’appareil ; **Dissocier cet appareil** arrête la synchronisation en gardant les données sur l’appareil.
+
+## Mon compte : vos données et la confidentialité
+
+La section **Mon compte** est en tête de Paramètres \> **Compte et synchronisation** (application connectée) ou de Paramètres \> **Compte** (version web). Sans compte, elle indique seulement qu’il faut se connecter : rien ne quitte alors l’appareil, en dehors des fonctions de partage que vous utilisez explicitement (partage par lien ou QR code).
+
+- **Conditions d’utilisation et confidentialité** : La version que vous avez acceptée, et les liens vers les **Conditions d’utilisation** et la **Politique de confidentialité**. Quand une nouvelle version est publiée, lisez-la puis cochez la case et **Accepter** (la version web le propose aussi à la connexion ; **Plus tard** remet la décision). Si le serveur publie une version plus récente que celle connue de l’application, mettez d’abord l’application à jour.
+- **Exporter mes données** : Un fichier JSON avec tout ce que le serveur garde à votre nom : profil, conditions acceptées, appartenances et rôles, espaces dont vous êtes le seul membre avec toutes leurs données en clair, propositions, décisions de recherche, copies d’examen et notes publiées. Les données des cabinets et écoles partagés avec d’autres membres ne sont pas dans ce fichier : demandez-les au responsable de l’espace.
+- **Une idée, un bug ?** : **Écrire aux administrateurs** ouvre une fenêtre pour proposer une amélioration ou signaler un problème (aussi accessible depuis le bouton du compte, en haut de la liste des animaux). La version de l’application et la plateforme partent avec le message. **Mes messages** montre ceux que vous avez envoyés, s’ils sont traités, et permet de les effacer. N’y mettez pas de donnée personnelle.
+- **Supprimer mon compte** : La fenêtre montre d’abord les conséquences : espaces effacés avec leurs données (espace personnel, espaces dont vous êtes le seul membre), espaces quittés (leurs données restent, sans votre nom), copies d’examen effacées. Saisissez le mot de passe et, si la double authentification est active, un code, puis **Supprimer définitivement**. La suppression est refusée tant que vous êtes le seul responsable d’un cabinet ou d’une école qui a d’autres membres ou des étudiants : confiez d’abord ce rôle à un autre membre. Elle l’est aussi tant qu’un de ces espaces effacés est le seul responsable d’un groupe de partage qui a d’autres membres : nommez d’abord un autre espace responsable. La fenêtre annonce les groupes supprimés (sans autre membre) et les groupes quittés, dont les membres ne verront plus vos fiches partagées. Dans l’application installée, les données restent sur l’appareil, qui n’est plus associé à aucun espace ; dans la version web, la page revient à la connexion.
+
+> **Attention**
+>
+> La suppression est définitive : exportez vos données avant si vous voulez les garder. Les fiches d’un espace supprimé que vous partagiez avec un groupe disparaissent aussi pour les autres membres du groupe.
+
+Les liens vers les conditions d’utilisation et la politique de confidentialité figurent aussi dans la fenêtre des conditions générales du premier lancement (**Lire et accepter les conditions**) et sur l’écran de connexion de la version web.
+
+## Examens en ligne (écoles)
+
+**Quand l’utiliser ?** Pour faire rendre et noter un examen sans échanger de fichiers. Il faut un compte : version web, ou application installée associée à un compte (Paramètres \> **Compte et synchronisation**). L’écran **Examens en ligne** s’ouvre par l’icône en forme d’école de la barre de la liste des animaux.
+
+**Enseignant** (vétérinaire ou responsable d’une école), onglet **Enseignant** :
+
+1.  **Créer une école** si besoin, puis **Créer une clé d’inscription (30 jours)** : la clé n’est montrée qu’une fois, transmettez-la aux étudiants.
+2.  **Nouvel examen** : titre, identifiants d’examen et d’exercice (ceux de la notation), consignes, ouverture et clôture (heure locale), état. **Brouillon** : invisible des étudiants ; **Publié** : remise possible entre l’ouverture et la clôture ; **Clos** : plus aucune remise.
+3.  Après la clôture, ouvrez l’espace de l’école puis **Ouvrir la notation** : à l’étape **Copies**, **Copies remises en ligne** trouve l’examen et **Charger les copies remises** les importe (une copie déjà chargée n’est pas réimportée, celle d’une remise précédente est remplacée). Les copies ne se chargent que dans l’espace de l’école : si un autre espace est ouvert, la carte l’indique. Une copie ne remplace aucune de vos fiches : un référentiel ou un aliment que vous n’avez pas est importé à part, sous un identifiant propre à la copie. Chaque copie porte le courriel du compte de l’étudiant, précédé de son numéro (que l’étudiant déclare lui-même). Notez comme d’habitude.
+4.  À l’étape **Notes**, **Notes en ligne** \> **Publier les notes** : chaque étudiant voit sa note et le détail par critère, et seulement la sienne. La publication attend la clôture de l’examen ; avant, **Enregistrer les notes** les envoie sans les montrer. Une note calculée avant une nouvelle remise de l’étudiant est signalée comme portant sur une remise précédente : rechargez les copies et recalculez. **Envoyer les notes à jour** après une correction, **Dépublier** pour les masquer.
+
+**Étudiant**, onglet **Étudiant** : saisissez la clé de l’école et **Rejoindre** (ou donnez-la à la création du compte), puis votre numéro d’étudiant. L’école ne voit que les copies rendues, jamais le reste de votre espace. Traitez le cas dans votre espace, ouvrez la fiche de l’animal, menu **Rendre ma copie** : choisissez l’examen et la consultation, puis **Rendre**. La copie (l’animal, cette consultation et ses rations) est figée au moment de la remise. Une nouvelle remise avant la clôture remplace la précédente ; après la clôture, la remise est refusée. La note apparaît dans **Mes examens** quand l’enseignant la publie.
+
+Pour seulement faire lire un cas en TP ou en TD, sans note, aucun compte n’est nécessaire : [Fiches pour un TP ou un TD, sans compte](Fiches-pour-un-TP-ou-un-TD.md).
+
+## Recherche sur données anonymisées
+
+**Quand l’utiliser ?** Pour permettre, si vous le souhaitez, que les données de votre espace contribuent à des travaux de recherche en nutrition vétérinaire, sous forme anonymisée. Il faut un compte : version web, ou application installée associée à un espace (Paramètres \> **Compte et synchronisation**). Sans compte, la section n’affiche que son explication.
+
+**Accord de l’espace** : Paramètres \> **Compte et synchronisation** (**Compte** dans la version web), section **Recherche sur données anonymisées**. Lisez l’information, cochez la case **J’ai lu l’information…** (elle n’est jamais cochée d’avance) puis **Donner l’accord**. L’accord est facultatif et distinct des conditions d’utilisation ; seul le responsable de l’espace (le titulaire pour un espace personnel) le donne ou le retire, les autres membres voient son état. **Retirer l’accord** vaut pour les extractions suivantes. L’historique des décisions reste affiché. Si la règle de confidentialité change, l’accord donné pour l’ancienne version n’est plus en vigueur et la section propose de le renouveler. Si le serveur annonce une règle plus récente que le texte affiché par votre application, la case est remplacée par un message : mettez l’application à jour pour lire la nouvelle règle avant de donner l’accord. Une école ne participe jamais à la recherche.
+
+**Information des clients** : la même section donne la **Mention à remettre aux clients**, à reprendre dans votre affichage ou vos conditions. Si un client s’y oppose, ouvrez la fiche de son animal, section **Identification**, et cochez **Exclure de la recherche** : l’animal n’est plus jamais extrait. Un troupeau ne l’est jamais. Le rôle lecture voit la case sans pouvoir la modifier. Dans une application qui a changé d’espace, la fiche d’un animal de l’ancien espace n’affiche pas la case : son opposition se gère depuis cet espace (ré-associez l’appareil à cet espace, ou passez par la version web).
+
+**Ce qui est extrait** : seul un administrateur du service réalise une extraction, pour une finalité et des critères précis. Les noms et coordonnées des propriétaires, le nom des animaux, l’identité des vétérinaires et des cliniques, les textes libres (observations, comptes rendus, prescriptions…) et les identifiants sont supprimés ; les dates deviennent des délais en jours, avec seulement l’année et la classe d’âge de la première consultation ; les combinaisons trop rares (espèce, race, sexe, stérilisation, âge, année) sont regroupées ou exclues. Le jeu de données n’est transmis, chiffré, qu’à un chercheur qui s’engage par écrit à ne pas chercher à réidentifier ; les résultats ne sont publiés que sous forme agrégée.
+
+---
+
+← [Gérer les données](Gérer-les-données.md) · → [Fiches pour un TP ou un TD, sans compte](Fiches-pour-un-TP-ou-un-TD.md) · [Sommaire](README.md)
+
+---
+
+Guide de VetNutri 3.4.4. Les animaux, propriétaires et valeurs des captures sont fictifs. © Sébastien Lefebvre, VetBrain

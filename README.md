@@ -1,6 +1,6 @@
 # VetNutri
 
-VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt ne sert qu'à la télécharger.
+VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt sert à la télécharger et à lire son [guide d'utilisation](guide/README.md).
 
 ## Télécharger
 

@@ -1,4 +1,8 @@
-# Dépôt de publication : seul le README est suivi. Les installateurs vont dans les versions (Releases).
+# Dépôt de publication : seuls le README et le guide sont suivis. Les installateurs vont dans les versions (Releases).
 *
 !.gitignore
 !README.md
+!guide/
+!guide/*.md
+!guide/images/
+!guide/images/*.png
