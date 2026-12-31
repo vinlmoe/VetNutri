@@ -1,6 +1,6 @@
 # VetNutri
 
-VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt sert à la télécharger et à lire son [guide d'utilisation](guide/README.md).
+VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt sert à la télécharger, à lire son [guide d'utilisation](guide/README.md) et à consulter le code de ses applications.
 
 ## Télécharger
 
@@ -15,5 +15,23 @@ VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt ser
 |---|---|
 | `.exe` | Windows, 64 bits |
 | `.dmg` | Mac à puce Apple (M1 ou plus récent) |
+
+## Code des applications
+
+Le code de la version 3.4.4 pour Windows, Mac, Linux, Android, iPhone, iPad et le navigateur (Kotlin Multiplatform et Compose). Il ne comprend pas le serveur ; les documents `docs/` et `server/` cités dans les commentaires ne sont pas publiés.
+
+Il faut le JDK 21, plus le SDK Android 37.1 (Android) ou Xcode (iPhone et iPad).
+
+```bash
+./gradlew :composeApp:run            # ordinateur
+./gradlew :composeApp:assembleDebug  # Android
+./gradlew :composeApp:siteWeb        # navigateur, dans composeApp/build/siteWeb
+```
+
+iPhone et iPad : ouvrir `iosApp/iosApp.xcodeproj` dans Xcode.
+
+## Licence
+
+Le code est publié pour être consulté. Tous droits réservés.
 
 © Sébastien Lefebvre, VetBrain

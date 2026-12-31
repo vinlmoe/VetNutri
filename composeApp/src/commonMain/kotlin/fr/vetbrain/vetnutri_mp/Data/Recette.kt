@@ -1,0 +1,20 @@
+package fr.vetbrain.vetnutri_mp.Data
+
+/** Liste d'aliments réutilisable, à ajouter à une ration. */
+data class Recette(
+    val uuid: String,
+    val name: String?,
+    val number: Int = 0,
+    val espece: String?,
+    val description: String?,
+    val aliments: MutableList<AlimentRecette> = mutableListOf()
+)
+
+/** Aliment d'une recette, désigné par [refAlimUnif] ; [quantity] en g. */
+data class AlimentRecette(
+    val uuid: String,
+    val refAlimUnif: String,
+    val refRecipe: String,
+    val quantity: Double = 0.0,
+    val refTarget: Int = 0
+)

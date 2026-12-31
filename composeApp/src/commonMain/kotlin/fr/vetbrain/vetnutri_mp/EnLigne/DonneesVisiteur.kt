@@ -1,0 +1,106 @@
+package fr.vetbrain.vetnutri_mp.EnLigne
+
+import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
+import fr.vetbrain.vetnutri_mp.Data.jsonEchange
+import fr.vetbrain.vetnutri_mp.Localization.translate
+import fr.vetbrain.vetnutri_mp.Repository.AnimalRepository
+import fr.vetbrain.vetnutri_mp.Repository.BiblioRefRepository
+import fr.vetbrain.vetnutri_mp.Repository.ConseilRepository
+import fr.vetbrain.vetnutri_mp.Repository.ConsultationRepository
+import fr.vetbrain.vetnutri_mp.Repository.EquationRepository
+import fr.vetbrain.vetnutri_mp.Repository.FoodRepository
+import fr.vetbrain.vetnutri_mp.Repository.PreferencesRepository
+import fr.vetbrain.vetnutri_mp.Repository.PrevisionPoidsRepository
+import fr.vetbrain.vetnutri_mp.Repository.RecipeRepository
+import fr.vetbrain.vetnutri_mp.Repository.ReferenceEvRepositoryInterface
+import fr.vetbrain.vetnutri_mp.Sync.ChangementEnvoye
+import fr.vetbrain.vetnutri_mp.Sync.ChangementRecu
+import fr.vetbrain.vetnutri_mp.Sync.CleLigne
+import fr.vetbrain.vetnutri_mp.Sync.CleSync
+import fr.vetbrain.vetnutri_mp.Sync.ReponseEnvoi
+import fr.vetbrain.vetnutri_mp.Sync.ReponseNouvelleVersion
+import fr.vetbrain.vetnutri_mp.Sync.ReponseReception
+import fr.vetbrain.vetnutri_mp.Sync.ReponseVisible
+import fr.vetbrain.vetnutri_mp.Sync.ResultatEnvoi
+import fr.vetbrain.vetnutri_mp.Sync.SyncException
+import fr.vetbrain.vetnutri_mp.Utils.createPreferencesStorage
+import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * « Serveur » d'une fiche lue sans compte : la mémoire de la page. Il ne connaît ni client HTTP, ni
+ * adresse, ni session : ce qui s'écrit ici ne peut pas sortir de la page, et disparaît avec elle.
+ */
+class TransportMemoire : TransportEspace {
+    private val lignes = LinkedHashMap<CleLigne, ChangementRecu>()
+    private var revision = 0L
+
+    override suspend fun recevoir(espace: String, depuis: Long, limite: Int): ReponseReception = ReponseReception(
+            revision = revision, changes = lignes.values.filter { (it.revision ?: 0L) > depuis }, nextSince = revision
+    )
+
+    override suspend fun envoyer(
+            espace: String,
+            changements: List<ChangementEnvoye>,
+            revisionDeBase: Long?
+    ): ReponseEnvoi {
+        revision++
+        return ReponseEnvoi(revision, changements.mapIndexed { i, c ->
+            lignes[CleLigne(c.table, CleSync.deLigne(c.table, c.row))] = ChangementRecu(
+                    c.table, c.row, c.deleted, revision, revision
+            )
+            ResultatEnvoi(i, MagasinEnLigne.STATUT_APPLIQUE, revision, deleted = c.deleted)
+        })
+    }
+
+    override suspend fun fichesVisibles(espace: String, empreinte: String?) =
+            ReponseVisible(unchanged = true, fingerprint = "")
+
+    override suspend fun nouvelleVersion(
+            espace: String,
+            table: String,
+            rowId: String,
+            contenu: JsonObject
+    ): ReponseNouvelleVersion =
+            throw SyncException(translate("enLigne.refus"))
+}
+
+/**
+ * Données d'une fiche ouverte par un accès public (sans compte) : une base en mémoire, faite pour
+ * elle seule et remplie de son contenu. Ni espace, ni base partagée, ni synchronisation : l'écran
+ * d'un visiteur n'a aucun chemin vers les données d'un compte, même connecté dans le même navigateur.
+ */
+class DonneesVisiteur private constructor(val animalId: String, private val depots: DepotsWeb) {
+    val animaux: AnimalRepository get() = depots.animaux
+    val consultations: ConsultationRepository get() = depots.consultations
+    val aliments: FoodRepository get() = depots.aliments
+    val recettes: RecipeRepository get() = depots.recettes
+    val bibliographie: BiblioRefRepository get() = depots.bibliographie
+    val equations: EquationRepository get() = depots.equations
+    val conseils: ConseilRepository get() = depots.conseils
+    val referentiels: ReferenceEvRepositoryInterface get() = depots.referentiels
+    val previsionPoids: PrevisionPoidsRepository get() = depots.previsionPoids
+    val preferences = PreferencesRepository(createPreferencesStorage())
+
+    companion object {
+        private const val ESPACE = "acces-public"
+
+        /** Ouvre le [contenu] d'une fiche (`preparerFichePublique`) ; [SyncException] s'il ne se lit pas. */
+        suspend fun ouvrir(contenu: String): DonneesVisiteur {
+            val export = try {
+                jsonEchange.decodeFromString(ApiEnvelope.serializer(), contenu)
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                throw SyncException(translate("tp.erreur.illisible"), e)
+            }
+            val animal = export.animals.singleOrNull() ?: throw SyncException(translate("tp.erreur.illisible"))
+            val magasin = MagasinEnLigne(TransportMemoire())
+            magasin.charger(ESPACE)
+            val base = BaseEnLigne(magasin, CatalogueEnLigne { InstantaneTexte("") })
+            val depots = DepotsWeb(base, DaosEnLigne(base))
+            depots.exportImport.groupe.grouper { depots.exportImport.importAll(export) }
+            if (depots.animaux.getAnimalById(animal.uuid) == null) throw SyncException(translate("tp.erreur.illisible"))
+            return DonneesVisiteur(animal.uuid, depots)
+        }
+    }
+}
