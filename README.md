@@ -1,5 +1,15 @@
 # VetNutri
 
+[![Version publiée](https://img.shields.io/github/v/release/vinlmoe/VetNutri?label=version%20publi%C3%A9e&logo=github)](https://github.com/vinlmoe/VetNutri/releases/latest)
+[![Téléchargements](https://img.shields.io/github/downloads/vinlmoe/VetNutri/total?label=t%C3%A9l%C3%A9chargements&logo=github)](https://github.com/vinlmoe/VetNutri/releases)
+[![App Store](https://img.shields.io/itunes/v/6751589592?label=App%20Store&logo=apple)](https://apps.apple.com/app/id6751589592)
+[![Google Play](https://img.shields.io/badge/Google%20Play-Android-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=fr.vetbrain.vetnutri_mp)
+[![Version web](https://img.shields.io/badge/web-vetnutri.fr-00777A)](https://vetnutri.fr)
+[![Guide d'utilisation](https://img.shields.io/badge/guide-3.4.4-00777A)](guide/README.md)
+
+![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
+![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white)
+
 VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt sert à la télécharger, à lire son [guide d'utilisation](guide/README.md) et à consulter le code de ses applications.
 
 ## Télécharger
