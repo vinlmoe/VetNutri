@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- csp-site -->
+    <title>VetNutri</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="favicon.png">
+    <style>
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #F5FDFF; }
+        #vetnutri { width: 100%; height: 100%; }
+        #attente { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+                   font-family: sans-serif; color: #008B8B; }
+        /* Connexion en vrais champs, au-dessus du canevas : le gestionnaire de mots de passe du
+           navigateur ne voit pas les champs dessinés par l'application. */
+        #connexion { position: fixed; inset: 0; z-index: 10; overflow: auto; display: flex; padding: 16px;
+                     box-sizing: border-box; background: #F5FDFF;
+                     font-family: Roboto, "Helvetica Neue", Arial, sans-serif; color: #1F1F1F; }
+        #connexion[hidden] { display: none; }
+        /* Marges automatiques : centré quand il y a la place, défilable depuis le haut sinon. */
+        #connexion .cartes { margin: auto; width: 100%; display: flex; flex-wrap: wrap; gap: 16px;
+                             justify-content: center; align-items: flex-start; }
+        #connexion .carte { width: 100%; max-width: 420px; box-sizing: border-box; background: #fff; border-radius: 6px;
+                            padding: 24px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); display: flex;
+                            flex-direction: column; gap: 10px; }
+        #connexion img { width: 96px; height: 96px; align-self: center; }
+        #connexion h1 { margin: 0; font-size: 24px; font-weight: 400; color: #008B8B; }
+        #connexion h2 { margin: 0; font-size: 16px; font-weight: 400; }
+        #connexion p { margin: 0; font-size: 13px; line-height: 1.35; }
+        #connexion [hidden] { display: none; }
+        #connexion label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #555; }
+        #connexion input { font: inherit; font-size: 16px; padding: 12px; border: 1px solid #8A8A8A; border-radius: 4px;
+                           color: #1F1F1F; background: #fff; }
+        #connexion input:focus { outline: 2px solid #008B8B; outline-offset: -1px; border-color: #008B8B; }
+        #connexion input[readonly] { background: #F0F0F0; color: #666; }
+        #connexion-info { color: #008B8B; }
+        #connexion #connexion-gratuit { font-size: 14px; }
+        #connexion-oubli { align-self: flex-start; font-size: 13px; }
+        #connexion-actualites ul { list-style: none; margin: 0; padding: 0; }
+        #connexion-actualites li { border-top: 1px solid #DDD; padding: 10px 0; font-size: 14px; line-height: 1.4;
+                                   overflow-wrap: anywhere; }
+        #connexion-actualites .date { display: block; font-size: 12px; color: #555; }
+        #connexion-erreur { color: #B00020; font-size: 14px; }
+        #connexion button { font: inherit; font-size: 14px; letter-spacing: .04em; border-radius: 4px; cursor: pointer; }
+        #connexion-envoyer { border: 0; padding: 12px; background: #008B8B; color: #fff; text-transform: uppercase; }
+        #connexion-inscription { border: 0; padding: 8px; background: none; color: #008B8B; align-self: flex-start;
+                                 text-transform: uppercase; }
+        #connexion button:disabled { opacity: .5; cursor: default; }
+        #connexion-ou { text-align: center; color: #555; font-size: 12px; }
+        #connexion a.externe { display: block; text-align: center; padding: 11px; border: 1px solid #8A8A8A; border-radius: 4px;
+            color: #222; text-decoration: none; font-size: 14px; }
+        #connexion a.externe[hidden] { display: none; }
+        #connexion a.externe[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+        #connexion .liens { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+        #connexion a { color: #008B8B; }
+        #connexion #connexion-auteur { border-top: 1px solid #DDD; padding-top: 12px; color: #555; }
+        #connexion-acces-public { padding: 8px; font-size: 14px; align-self: flex-start; }
+    </style>
+    <script type="application/javascript" src="demarrage.js"></script>
+    <script type="application/javascript" src="vetnutri.js"></script>
+</head>
+<body>
+<div id="attente">Chargement de VetNutri…</div>
+<div id="vetnutri"></div>
+<form id="connexion" hidden autocomplete="on" novalidate>
+    <div class="cartes">
+        <div class="carte">
+            <img src="favicon.png" alt="VetNutri">
+            <h1>VetNutri</h1>
+            <p id="connexion-gratuit" hidden></p>
+            <h2 id="connexion-titre"></h2>
+            <p id="connexion-intro"></p>
+            <p id="connexion-info" hidden></p>
+            <label><span id="connexion-email-libelle"></span>
+                <input id="connexion-email" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+            </label>
+            <label><span id="connexion-mdp-libelle"></span>
+                <input id="connexion-mdp" name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <a id="connexion-oubli"></a>
+            <p id="connexion-totp-intro" hidden></p>
+            <label id="connexion-totp-bloc" hidden><span id="connexion-totp-libelle"></span>
+                <input id="connexion-totp" name="totp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="64">
+            </label>
+            <p id="connexion-erreur" role="alert" hidden></p>
+            <button id="connexion-envoyer" type="submit"></button>
+            <p id="connexion-ou" hidden></p>
+            <a id="connexion-google" class="externe" hidden></a>
+            <a id="connexion-apple" class="externe" hidden></a>
+            <button id="connexion-inscription" type="button"></button>
+            <a id="connexion-acces-public"></a>
+            <div class="liens">
+                <a id="connexion-guide" target="_blank" rel="noopener noreferrer"></a>
+                <a id="connexion-telecharger" target="_blank" rel="noopener noreferrer"></a>
+                <a id="connexion-cours" target="_blank" rel="noopener noreferrer"></a>
+                <a id="connexion-conditions" target="_blank" rel="noopener noreferrer"></a>
+                <a id="connexion-confidentialite" target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <p id="connexion-auteur" hidden></p>
+        </div>
+        <section id="connexion-actualites" class="carte" aria-labelledby="connexion-actualites-titre" hidden>
+            <h2 id="connexion-actualites-titre"></h2>
+            <ul id="connexion-actualites-liste"></ul>
+        </section>
+    </div>
+</form>
+<noscript>VetNutri demande JavaScript et WebAssembly.</noscript>
+</body>
+</html>
