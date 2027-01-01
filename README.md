@@ -2,6 +2,7 @@
 
 [![Version publiée](https://img.shields.io/github/v/release/vinlmoe/VetNutri?label=version%20publi%C3%A9e&logo=github)](https://github.com/vinlmoe/VetNutri/releases/latest)
 [![Téléchargements](https://img.shields.io/github/downloads/vinlmoe/VetNutri/total?label=t%C3%A9l%C3%A9chargements&logo=github)](https://github.com/vinlmoe/VetNutri/releases)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Windows-0078D4)](https://apps.microsoft.com/detail/9nwj0hxzppj6)
 [![App Store](https://img.shields.io/itunes/v/6751589592?label=App%20Store&logo=apple)](https://apps.apple.com/app/id6751589592)
 [![Google Play](https://img.shields.io/badge/Google%20Play-Android-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=fr.vetbrain.vetnutri_mp)
 [![Version web](https://img.shields.io/badge/web-vetnutri.fr-00777A)](https://vetnutri.fr)
@@ -15,6 +16,7 @@ VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt ser
 ## Télécharger
 
 - **Windows et Mac** : [dernière version](https://github.com/vinlmoe/VetNutri/releases/latest)
+- **Windows** : [Microsoft Store](https://apps.microsoft.com/detail/9nwj0hxzppj6)
 - **iPhone et iPad** : [App Store](https://apps.apple.com/app/id6751589592)
 - **Android** : [Google Play](https://play.google.com/store/apps/details?id=fr.vetbrain.vetnutri_mp)
 - **Sans installation** : [version web](https://vetnutri.fr)

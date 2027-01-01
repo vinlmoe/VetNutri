@@ -7,6 +7,7 @@ Ceci est le guide d'utilisation de la version 3.4.4 sur ordinateur. Une version 
 ## Installer l'application
 
 - **Windows et Mac** : [dernière version](https://github.com/vinlmoe/VetNutri/releases/latest)
+- **Windows** : [Microsoft Store](https://apps.microsoft.com/detail/9nwj0hxzppj6)
 - **iPhone et iPad** : [App Store](https://apps.apple.com/app/id6751589592)
 - **Android** : [Google Play](https://play.google.com/store/apps/details?id=fr.vetbrain.vetnutri_mp)
 - **Sans installation** : [version web](https://vetnutri.fr)
