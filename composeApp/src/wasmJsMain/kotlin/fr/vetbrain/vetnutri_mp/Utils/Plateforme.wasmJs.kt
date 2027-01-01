@@ -20,6 +20,7 @@ import okio.BufferedSource
 
 actual val isIosPlatform: Boolean = false
 actual val isWindowsPlatform: Boolean = estSousWindows()
+actual val installeeParMicrosoftStore: Boolean = false
 
 actual fun isDebugBuild(): Boolean = false
 

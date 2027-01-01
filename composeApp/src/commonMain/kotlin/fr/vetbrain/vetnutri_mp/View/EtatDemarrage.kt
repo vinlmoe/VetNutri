@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import fr.vetbrain.vetnutri_mp.Enumer.TextConstant
 import fr.vetbrain.vetnutri_mp.Localization.ResourceReader
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Repository.ExportImportRepository.ImportCounts
@@ -14,9 +13,7 @@ import fr.vetbrain.vetnutri_mp.Utils.DatabaseChangeNotifier
 import fr.vetbrain.vetnutri_mp.Utils.DatabaseChangeNotifier.ChangeType
 import fr.vetbrain.vetnutri_mp.Utils.DatabaseVersionManager
 import fr.vetbrain.vetnutri_mp.Utils.TermsAcceptanceStorage
-import fr.vetbrain.vetnutri_mp.Utils.UpdateChecker
 import fr.vetbrain.vetnutri_mp.Utils.compareVersions
-import fr.vetbrain.vetnutri_mp.Utils.isIosPlatform
 import fr.vetbrain.vetnutri_mp.Utils.isWindowsPlatform
 import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.Utils.messageLisible
@@ -24,10 +21,8 @@ import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
 import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel.ImportResult
 import fr.vetbrain.vetnutri_mp.ViewModel.StartupViewModel
-import fr.vetbrain.vetnutri_mp.getPlatform
 import fr.vetbrain.vetnutri_mp.performDatabaseFactoryReset
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -40,13 +35,9 @@ internal data class DatabaseStatus(
     val error: String? = null
 )
 
-/** Seules les versions pour ordinateur et iPhone/iPad se mettent à jour hors d'un magasin d'applications. */
-private val CHERCHE_NOUVELLE_VERSION =
-    isIosPlatform || listOf("Java", "Windows", "Linux").any { it in getPlatform().name }
-
 /**
- * État de l'écran de démarrage : contenu de la base, versions des données et de l'application, et propositions faites
- * à l'utilisateur (mise à jour des données, reprise d'une sauvegarde, remise à zéro d'une base illisible).
+ * État de l'écran de démarrage : contenu de la base, version des données, et propositions faites à l'utilisateur
+ * (mise à jour des données, reprise d'une sauvegarde, remise à zéro d'une base illisible).
  */
 @Stable
 internal class EtatDemarrage(
@@ -101,15 +92,6 @@ internal class EtatDemarrage(
     /** Import automatique (Windows) remis à la fin de la proposition de restauration. */
     private var importDiffere = false
 
-    // --- Nouvelle version de l'application
-
-    var rechercheVersion by mutableStateOf(false)
-        private set
-    var rechercheVersionEchouee by mutableStateOf(false)
-        private set
-    var nouvelleVersion by mutableStateOf<UpdateChecker.UpdateCheckResult?>(null)
-        private set
-
     // --- Sauvegardes et base illisible
 
     /** Sauvegarde proposée parce que la base n'a aucun animal. */
@@ -132,7 +114,7 @@ internal class EtatDemarrage(
     var reinitialisationPrevue by mutableStateOf(false)
         private set
 
-    /** Contrôle la base, les conditions, les données intégrées et l'application ; une fois, à l'ouverture. */
+    /** Contrôle la base, les conditions et les données intégrées ; une fois, à l'ouverture. */
     suspend fun verifier() {
         try {
             catalogueDuServeur = base.catalogueGereParLeServeur()
@@ -148,8 +130,6 @@ internal class EtatDemarrage(
             if (donneesPlusRecentes && !catalogueDuServeur) {
                 if (isWindowsPlatform) importerAutomatiquement() else miseAJourProposee = true
             }
-            if (CHERCHE_NOUVELLE_VERSION) chercherNouvelleVersion()
-            delay(DUREE_MINIMALE_MS)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             AppLog.e(TAG, "Base illisible au démarrage", e)
@@ -194,22 +174,6 @@ internal class EtatDemarrage(
     // Les ressources sont à la racine sur iOS, sous « data/ » sur les autres plateformes
     private fun lireVersionIntegree(): String? = with(ResourceReader()) {
         readJsonVersion(DONNEES_INTEGREES) ?: readJsonVersion("data/$DONNEES_INTEGREES")
-    }
-
-    private suspend fun chercherNouvelleVersion() {
-        rechercheVersion = true
-        try {
-            val resultat = UpdateChecker().checkForUpdate(TextConstant.VERSION.value)
-            if (resultat.isUpdateAvailable) nouvelleVersion = resultat
-            rechercheVersionEchouee = resultat.error != null
-        } finally {
-            rechercheVersion = false
-        }
-    }
-
-    /** Oublie la nouvelle version annoncée. */
-    fun fermerNouvelleVersion() {
-        nouvelleVersion = null
     }
 
     /** Bouton de mise à jour : à confirmer, sauf sous Windows où elle part aussitôt. */
@@ -324,8 +288,5 @@ internal class EtatDemarrage(
     private companion object {
         const val TAG = "EtatDemarrage"
         const val DONNEES_INTEGREES = "vetnutri_export_init.json"
-
-        /** Temps d'affichage de l'écran après les contrôles. */
-        const val DUREE_MINIMALE_MS = 2000L
     }
 }

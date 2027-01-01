@@ -197,9 +197,9 @@ interface ConsultationDao {
         remplacements: Map<String, ConsultationKeywordEntity>,
         libellesCorriges: Map<String, String>
     ): Int {
-        val presents = getAllConsultationKeywords().mapTo(HashSet()) { it.uuid }
-        val doublons = remplacements.keys.filter { it in presents }
-        val cibles = doublons.associateWith { cibleDeFusion(remplacements.getValue(it), presents) }
+        val libelles = getAllConsultationKeywords().associate { it.uuid to it.label }
+        val doublons = remplacements.keys.filter { it in libelles }
+        val cibles = doublons.associateWith { cibleDeFusion(remplacements.getValue(it), libelles.keys) }
         var modifiees = 0
         if (cibles.isNotEmpty()) {
             for (lien in getConsultationKeywordLinks()) {
@@ -212,7 +212,8 @@ interface ConsultationDao {
             }
             deleteConsultationKeywords(doublons)
         }
-        libellesCorriges.forEach { (uuid, label) -> renameConsultationKeyword(uuid, label) }
+        // Appelée à chaque lancement : un libellé déjà corrigé n'est pas réécrit
+        libellesCorriges.forEach { (uuid, label) -> if (libelles[uuid] != label) renameConsultationKeyword(uuid, label) }
         return modifiees
     }
 

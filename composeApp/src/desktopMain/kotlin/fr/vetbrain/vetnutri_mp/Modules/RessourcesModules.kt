@@ -11,6 +11,9 @@ private val TEXTE_A_TRADUIRE = Regex("""\{\{([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)
 internal fun ressourceModule(nom: String, ecrire: (String) -> String = { it }): String {
     val flux = LienDocuments::class.java.getResourceAsStream("/modules/$nom")
         ?: error("Ressource absente : modules/$nom")
-    val texte = flux.use { it.readBytes().decodeToString() }
+    val texte = texteDeRessource(flux.use { it.readBytes() })
     return TEXTE_A_TRADUIRE.replace(texte) { ecrire(translate(it.groupValues[1])) }
 }
+
+/** Construite sous Windows, l'application y trouve les fins de ligne que Git y met : elles sont ramenées à « \n ». */
+internal fun texteDeRessource(octets: ByteArray): String = octets.decodeToString().replace("\r\n", "\n")

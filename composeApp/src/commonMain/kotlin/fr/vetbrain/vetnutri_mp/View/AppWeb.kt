@@ -269,6 +269,8 @@ private fun etatDuFormulaire(
             adresseConfidentialite = PagesLegales.confidentialite(site, langue),
             libelleGuide = translate("legal.guide"),
             adresseGuide = PagesLegales.guide(site, langue),
+            libelleGuideEnLigne = translate("legal.guideEnLigne"),
+            adresseGuideEnLigne = PagesLegales.GUIDE_EN_LIGNE,
             libelleTelecharger = translate("legal.telecharger"),
             adresseTelecharger = PagesLegales.telechargement(site),
             libelleOu = translate("externe.ou"),

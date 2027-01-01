@@ -2,6 +2,7 @@ package fr.vetbrain.vetnutri_mp.Modules
 
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
+import fr.vetbrain.vetnutri_mp.Utils.paquetDuStore
 import java.io.File
 import java.io.IOException
 import java.nio.charset.Charset
@@ -18,6 +19,8 @@ internal class InstallationModules(
     val poste: Poste = posteActuel(),
     private val maison: File = File(System.getProperty("user.home")),
     private val reglages: File = System.getenv("APPDATA")?.let { File(it) } ?: File(maison, "AppData/Roaming"),
+    private val reglagesPrives: File? =
+        paquetDuStore?.let { File(maison, "AppData/Local/Packages/$it/LocalCache/Roaming") },
     private val demarrageChoisi: () -> File? = ::dossierDemarrageDuRegistre
 ) {
     /** Word et PowerPoint existent pour ce système. */
@@ -61,7 +64,22 @@ internal class InstallationModules(
             AppLog.w("Modules", "${module.fichier} non écrit : ${e.message}")
             throw ErreurModule(translate("documents.installation.ouvert", module.nom))
         }
+        if (effacerCopieInvisible(fichier)) {
+            throw ErreurModule(translate("documents.installation.dossierAbsent", module.nom, fichier.parent))
+        }
         return fichier
+    }
+
+    /**
+     * Vrai si Windows a rangé [fichier] à part, où Office ne le voit pas : il le fait pour une application du
+     * Microsoft Store, quand le dossier n'existe pas encore. La copie est effacée, avec les dossiers créés pour elle.
+     */
+    private fun effacerCopieInvisible(fichier: File): Boolean {
+        if (reglagesPrives == null || !fichier.startsWith(reglages)) return false
+        val copie = File(reglagesPrives, fichier.relativeTo(reglages).path)
+        if (!copie.isFile) return false
+        generateSequence(copie) { it.parentFile }.takeWhile { it != reglagesPrives && it.delete() }.count()
+        return true
     }
 
     fun retirer(module: ModuleOffice) {

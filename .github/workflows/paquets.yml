@@ -1,0 +1,99 @@
+name: Debian et Mac
+
+# Paquets à télécharger depuis l'exécution : Actions → Debian et Mac → Run workflow. Une PR les fabrique et les essaie.
+# Les DMG ne sont pas signés : ils se signent sur un Mac, avant d'être publiés.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths-ignore:
+      - 'guide/**'
+      - '**.md'
+
+permissions:
+  contents: read
+
+env:
+  JSONBIN_CREATE_KEY: ${{ secrets.JSONBIN_CREATE_KEY }}
+  JSONBIN_READ_KEY: ${{ secrets.JSONBIN_READ_KEY }}
+
+jobs:
+  debian:
+    name: Paquet Debian
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Préparer le build
+        uses: ./.github/actions/setup-build
+
+      - name: Construire le paquet
+        # L'empaquetage ouvre l'application pour préparer l'archive de classes : il lui faut un écran
+        run: |
+          command -v xvfb-run >/dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
+          xvfb-run -a ./gradlew :composeApp:packageReleaseDeb --stacktrace
+        env:
+          SKIKO_RENDER_API: SOFTWARE
+
+      - name: Vérifier le runtime Java et l'archive de classes
+        run: scripts/check_deb_runtime.sh
+
+      - name: Avertir si le paquet n'a pas les clés du partage
+        if: env.JSONBIN_CREATE_KEY == '' || env.JSONBIN_READ_KEY == ''
+        run: |
+          echo "::warning::Paquet d'essai, à ne pas publier : sans les secrets JSONBIN_*, le partage échoue"
+
+      - name: Archiver le paquet
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VetNutriMP-deb
+          path: composeApp/build/compose/binaries/main*/deb/*.deb
+          retention-days: 30
+          if-no-files-found: error
+
+  # Un DMG par architecture : Compose ne construit que pour la machine qui compile.
+  mac:
+    name: Paquet Mac (${{ matrix.architecture }})
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: arm64
+            machine: macos-26
+          - architecture: x86_64
+            machine: macos-26-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Préparer le build
+        uses: ./.github/actions/setup-build
+
+      - name: Construire le DMG
+        run: ./gradlew :composeApp:packageReleaseDmg --stacktrace
+
+      - name: Vérifier l'architecture et le démarrage
+        run: scripts/check_mac_dmg.sh ${{ matrix.architecture }}
+
+      - name: Nommer le DMG d'après son architecture
+        run: |
+          cd composeApp/build/compose/binaries/main-release/dmg
+          for dmg in *.dmg; do mv "$dmg" "${dmg%.dmg}-${{ matrix.architecture }}.dmg"; done
+
+      - name: Avertir si le paquet n'a pas les clés du partage
+        if: env.JSONBIN_CREATE_KEY == '' || env.JSONBIN_READ_KEY == ''
+        run: |
+          echo "::warning::Paquet d'essai, à ne pas publier : sans les secrets JSONBIN_*, le partage échoue"
+
+      - name: Archiver le DMG
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VetNutriMP-mac-${{ matrix.architecture }}
+          path: composeApp/build/compose/binaries/main-release/dmg/*.dmg
+          compression-level: 0 # un DMG est déjà compressé
+          retention-days: 30
+          if-no-files-found: error

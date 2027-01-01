@@ -819,7 +819,6 @@ object LocalizationKeys {
         val AUTHOR_INSTITUTE = "startup.author_institute"
         val AUTHOR_NAME = "startup.author_name"
         val AUTHOR_POSITION = "startup.author_position"
-        val CHECKING_UPDATES = "startup.checking_updates"
         val CONTINUE_NO_UPDATE = "startup.continue_no_update"
         val DATA_VERSIONS = "startup.data_versions"
         val DEVELOPED_BY = "startup.developed_by"

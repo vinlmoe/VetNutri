@@ -45,14 +45,18 @@ private fun lireEntier(dbPath: String, sql: String): Int? {
 }
 
 /**
- * Copie les fichiers de la base en .bak, à chaque démarrage, avant que Room ne l'ouvre et ne la migre.
+ * Copie les fichiers de la base en .bak au démarrage, avant que Room ne l'ouvre et ne la migre ; une base restée
+ * telle quelle depuis la copie précédente n'est pas recopiée.
  *
  * Un .bak existant n'est jamais remplacé par une base sans animaux (vide, ou illisible) : après une
  * perte de base, le démarrage suivant écraserait sinon la dernière copie utile.
  */
 fun backupDatabaseFiles(dbPath: String) {
     if (FileSystem.SYSTEM.exists("$dbPath.bak".toPath()) && (readAnimalCount(dbPath) ?: 0) == 0) return
-    pourChaqueFichier(dbPath) { source, suffixe -> copy(source, "$dbPath$suffixe.bak".toPath()) }
+    val temoin = TemoinDuBak(dbPath)
+    if (temoin.aJour()) return
+    val echecs = pourChaqueFichier(dbPath) { source, suffixe -> copy(source, "$dbPath$suffixe.bak".toPath()) }
+    if (echecs.isEmpty()) temoin.noter()
 }
 
 /**

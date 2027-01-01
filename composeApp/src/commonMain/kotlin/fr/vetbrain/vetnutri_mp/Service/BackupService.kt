@@ -1,6 +1,7 @@
 package fr.vetbrain.vetnutri_mp.Service
 
 import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
+import fr.vetbrain.vetnutri_mp.Enumer.TextConstant
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.PlatformFile.PlatformFile
 import fr.vetbrain.vetnutri_mp.Repository.ExportImportRepository
@@ -11,6 +12,7 @@ import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.Utils.messageLisible
 import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +48,9 @@ class BackupService(
         private const val BACKUP_EXTENSION = ".json"
         private const val METADATA_SUFFIX = "_metadata.json"
         private val BACKUP_INTERVAL = 10.minutes
+
+        /** Laisse l'application s'afficher : exporter toute la base occupe l'appareil une à plusieurs secondes. */
+        private val ATTENTE_AU_LANCEMENT = 5.seconds
     }
 
     /** Description d'une sauvegarde, enregistrée à côté d'elle ; [createdAt] en millisecondes. */
@@ -79,12 +84,16 @@ class BackupService(
 
     private suspend fun lireTemoin(): Long? = tenter("Témoin de changement illisible") { temoinDeChangement?.invoke() }
 
-    /** Sauvegarde tout de suite, puis à intervalle régulier si la base a changé. */
+    /** Posée par l'application installée ; null : la base est sauvegardée à chaque lancement. */
+    var memoire: MemoireDeSauvegarde? = null
+
+    /** Sauvegarde peu après le lancement, puis à intervalle régulier ; à chaque fois, seulement si la base a changé. */
     fun startAutomaticBackup() {
         backupJob?.cancel()
         backupJob = scope.launch {
+            delay(ATTENTE_AU_LANCEMENT)
             var sauvegarde = lireTemoin()
-            createAutomaticBackup()
+            if (!estDejaSauvegardee()) createAutomaticBackup()
             while (isActive) {
                 delay(BACKUP_INTERVAL)
                 // Lu avant l'export : une écriture faite pendant la sauvegarde en provoquera une autre.
@@ -109,13 +118,26 @@ class BackupService(
      * dernières sauvegardes utiles en moins de deux heures.
      */
     internal suspend fun createAutomaticBackup(): Result<BackupMetadata> = operationMutex.withLock {
+        val etat = memoire?.etat()
         createBackupLocked(skipIfNoAnimals = true).onSuccess { metadata ->
+            // Une écriture faite pendant l'export n'y est peut-être pas : rien n'est alors retenu
+            if (etat != null && etat == memoire?.etat()) memoire?.noter(etat, copieNotee(metadata.fileName))
             val compteur = PlatformFile.create(cheminDans(AUTO_BACKUP_COUNTER_FILE))
             val nombre = (fileService.readText(compteur).getOrNull()?.trim()?.toIntOrNull() ?: 0) + 1
             fileService.writeText(compteur, nombre.toString())
             if (nombre % LONG_TERM_EVERY == 0) createLongTermCopy(metadata)
         }
     }
+
+    /** Vrai si une sauvegarde automatique, toujours présente, contient déjà la base telle qu'elle est. */
+    internal suspend fun estDejaSauvegardee(): Boolean = tenter("Dernière sauvegarde inconnue") {
+        val notee = memoire?.copieAJour() ?: return@tenter false
+        val nom = notee.substringAfter(' ')
+        notee == copieNotee(nom) && fileService.fileExists(PlatformFile.create(cheminDans(nom)))
+    } == true
+
+    /** Nom de la sauvegarde, avec la version de l'application : une autre version exporte peut-être davantage. */
+    private fun copieNotee(fileName: String) = "${TextConstant.VERSION.value} $fileName"
 
     /** Copie une sauvegarde automatique sous le préfixe long terme : seul l'utilisateur peut la supprimer. */
     private suspend fun createLongTermCopy(source: BackupMetadata) {

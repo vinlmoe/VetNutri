@@ -66,6 +66,7 @@ private val LANGUES = listOf("fr" to Settings.FRENCH, "en" to Settings.ENGLISH, 
 fun StartupScreen(
     startupViewModel: StartupViewModel,
     settingsViewModel: SettingsViewModel,
+    rechercheVersion: RechercheVersion,
     onDatabaseReady: () -> Unit,
     onShowBackupDialog: () -> Unit,
     onStartExam: (ExamSession) -> Unit,
@@ -94,14 +95,14 @@ fun StartupScreen(
             ) {
                 ChoixDeLangue()
                 Presentation(onTesteurs = { testeursOuverts = true })
-                if (etat.rechercheVersionEchouee) Text(
+                if (rechercheVersion.echouee) Text(
                     translate("startup.updateCheckFailed"),
                     style = MaterialTheme.typography.caption,
                     color = VetNutriColors.Secondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(16.dp))
-                if (etat.verification) VerificationEnCours(rechercheVersion = etat.rechercheVersion)
+                if (etat.verification) VerificationEnCours()
                 statut?.let {
                     EtatBaseDemarrage(etat, it, onRestaurer = onShowBackupDialog, onExamen = { examenOuvert = true })
                 }
@@ -144,7 +145,6 @@ fun StartupScreen(
         },
         onDismiss = { examenOuvert = false }
     )
-    etat.nouvelleVersion?.let { UpdateDialog(it, onDismiss = etat::fermerNouvelleVersion) }
     if (testeursOuverts) TestersDialog(onDismiss = { testeursOuverts = false })
 }
 
@@ -291,21 +291,10 @@ private fun CarteRemerciements(onTesteurs: () -> Unit) = Card(
 }
 
 @Composable
-private fun VerificationEnCours(rechercheVersion: Boolean) {
+private fun VerificationEnCours() {
     CircularProgressIndicator(Modifier.size(48.dp), color = VetNutriColors.Primary)
     Spacer(Modifier.height(16.dp))
     Text(translate(Database.CHECKING_DB), style = MaterialTheme.typography.body1, textAlign = TextAlign.Center)
-    if (rechercheVersion) {
-        Spacer(Modifier.height(16.dp))
-        CircularProgressIndicator(Modifier.size(32.dp), color = VetNutriColors.Secondary)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            translate(Startup.CHECKING_UPDATES),
-            style = MaterialTheme.typography.body2,
-            color = VetNutriColors.Secondary,
-            textAlign = TextAlign.Center
-        )
-    }
 }
 
 /** Barre toujours visible en bas de l'écran : accepter les conditions, puis continuer. */
