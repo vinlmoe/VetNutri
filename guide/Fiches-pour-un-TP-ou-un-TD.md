@@ -34,7 +34,7 @@ Le code s’affiche aussitôt, avec le lien et le QR code à projeter. **Voir co
 
 ## Ce que voit l’étudiant
 
-Il ouvre le lien ou le QR code. Il peut aussi aller sur la page de connexion de la version web, cliquer sur **TP, TD, livre : ouvrir sans compte** et taper le code. Il choisit une fiche et la lit dans les écrans habituels : consultations, rations, analyse, graphiques.
+Il ouvre le lien ou le QR code. Il peut aussi aller sur la page de connexion de la version web, cliquer sur **Correction TD et livre** et taper le code. Il choisit une fiche et la lit dans les écrans habituels : consultations, rations, analyse, graphiques.
 
 ![La fiche ouverte par un étudiant.](images/50_tp_etudiant.png)
 
@@ -68,7 +68,7 @@ Dans la liste des animaux, l’icône **Cas envoyés pour avis** mène à l’on
 
 ## Lire les corrigés d’un livre
 
-Un livre peut renvoyer à des corrigés en ligne, publiés par un administrateur du site. Ils se lisent sans compte et n’ont pas de date de fin. Scannez le QR code imprimé sous le cas : sa consultation s’ouvre directement ; les rations et les graphiques sont dans le menu. Sans téléphone, allez sur la page de connexion de la version web, cliquez sur **TP, TD, livre : ouvrir sans compte** et tapez le code imprimé avec le numéro du cas, par exemple `ABCDE-23456-3` ; sans le numéro, la liste des corrigés s’affiche.
+Un livre peut renvoyer à des corrigés en ligne, publiés par un administrateur du site. Ils se lisent sans compte et n’ont pas de date de fin. Scannez le QR code imprimé sous le cas : sa consultation s’ouvre directement ; les rations et les graphiques sont dans le menu. Sans téléphone, allez sur la page de connexion de la version web, cliquez sur **Correction TD et livre** et tapez le code imprimé avec le numéro du cas, par exemple `ABCDE-23456-3` ; sans le numéro, la liste des corrigés s’affiche.
 
 ## Publier les corrigés d’un livre (administrateur du site)
 

@@ -32,7 +32,7 @@ class RechercheVersion(
     var nouvelleVersion by mutableStateOf<UpdateChecker.UpdateCheckResult?>(null)
         private set
 
-    /** Interroge le site de VetBrain ; sans effet sur une plateforme mise à jour par son magasin. */
+    /** Interroge le site VetNutri ; sans effet sur une plateforme mise à jour par son magasin. */
     suspend fun lancer() {
         if (!active) return
         val resultat = chercher()

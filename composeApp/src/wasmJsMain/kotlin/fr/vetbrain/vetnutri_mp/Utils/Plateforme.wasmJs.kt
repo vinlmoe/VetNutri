@@ -66,7 +66,6 @@ actual fun createPreferencesStorage(): PreferencesStorage = preferencesDeLaPage
 actual fun rememberShareLauncher(): (String) -> Unit = remember { { texte: String -> copierDansPressePapiers(texte) } }
 
 actual object PlatformHttpClient {
-    actual suspend fun fetchXml(url: String): String = throw UpdateException(translate("web.indisponible"))
     actual suspend fun fetchJson(url: String): String = throw UpdateException(translate("web.indisponible"))
 }
 
