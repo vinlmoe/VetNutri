@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paquet du Microsoft Store, rempli par scripts/paquet_msix.ps1 (version, application, images).
+     Identity et PublisherDisplayName viennent du Partner Center : Gestion du produit → Identité du produit. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="VetBrain.VetNutriMP" Publisher="CN=DB2C1173-281D-4B83-BDEC-341F7925B95D" Version="0.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>VetNutri MP</DisplayName>
+    <PublisherDisplayName>VetBrain</PublisherDisplayName>
+    <Description>Nutrition vétérinaire : rations, analyses et ordonnances</Description>
+    <Logo>images\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="fr-FR" />
+    <Resource Language="en-US" />
+    <Resource Language="zh-CN" />
+  </Resources>
+  <Applications>
+    <Application Id="VetNutriMP" Executable="VetNutriMP.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="VetNutri MP"
+        Description="Nutrition vétérinaire : rations, analyses et ordonnances"
+        BackgroundColor="transparent"
+        Square150x150Logo="images\Square150x150Logo.png"
+        Square44x44Logo="images\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

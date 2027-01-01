@@ -1,4 +1,4 @@
-# Dépôt de publication : le README, le guide et le code des applications sont suivis, rien d'autre.
+# Dépôt de publication : le README, le guide, le code des applications et la fabrication des paquets sont suivis, rien d'autre.
 # Les installateurs vont dans les versions (Releases).
 *
 !/.gitignore
@@ -27,8 +27,16 @@
 !/composeApp/webpack.config.d/**
 !/composeApp/src/
 !/composeApp/src/**
+!/composeApp/msix/
+!/composeApp/msix/AppxManifest.xml
 !/iosApp/
 !/iosApp/**
+
+!/.github/
+!/.github/**
+!/scripts/
+!/scripts/*.sh
+!/scripts/*.ps1
 
 # Jamais suivis, même dans ces dossiers
 /composeApp/src/*Test/

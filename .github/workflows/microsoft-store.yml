@@ -1,0 +1,119 @@
+name: Microsoft Store
+
+# Paquet MSIX de l'application Windows, puis son envoi au Microsoft Store.
+# Actions → Microsoft Store → Run workflow : paquet seul, brouillon dans le Partner Center, ou publication.
+# Une PR fabrique et essaie le paquet, sans l'envoyer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Que faire du paquet ?
+        type: choice
+        default: paquet
+        options:
+          - paquet
+          - brouillon
+          - publication
+  pull_request:
+    paths-ignore:
+      - 'guide/**'
+      - '**.md'
+
+permissions:
+  contents: read
+
+jobs:
+  paquet:
+    name: Paquet Windows (MSIX)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      JSONBIN_CREATE_KEY: ${{ secrets.JSONBIN_CREATE_KEY }}
+      JSONBIN_READ_KEY: ${{ secrets.JSONBIN_READ_KEY }}
+      GRADLE_OPTS: -Dorg.gradle.welcome=never
+      SKIKO_RENDER_API: SOFTWARE
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Préparer le build
+        uses: ./.github/actions/setup-build
+
+      - name: Construire l'application
+        shell: pwsh
+        run: ./gradlew :composeApp:createReleaseDistributable --stacktrace
+
+      - name: Faire le paquet
+        shell: pwsh
+        run: ./scripts/paquet_msix.ps1
+
+      - name: L'installer et l'ouvrir
+        shell: pwsh
+        run: ./scripts/check_msix.ps1
+
+      - name: Avertir si le paquet n'a pas les clés du partage
+        if: env.JSONBIN_CREATE_KEY == '' || env.JSONBIN_READ_KEY == ''
+        shell: pwsh
+        run: |
+          "::warning::Paquet d'essai, à ne pas envoyer au Store : sans les secrets JSONBIN_*, le partage échoue"
+
+      - name: Archiver le paquet
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VetNutriMP-msix
+          path: composeApp/build/msix/*.msix
+          compression-level: 0 # un MSIX est déjà compressé
+          retention-days: 30
+          if-no-files-found: error
+
+  # Secrets du dépôt : STORE_TENANT_ID, STORE_CLIENT_ID, STORE_CLIENT_SECRET, STORE_SELLER_ID, et JSONBIN_* pour le partage.
+  envoi:
+    name: Envoi au Microsoft Store
+    needs: paquet
+    if: contains(fromJSON('["brouillon", "publication"]'), inputs.destination)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Récupérer le paquet
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: VetNutriMP-msix
+          path: paquet
+
+      - name: Contrôler ce qui manque
+        shell: pwsh
+        env:
+          LOCATAIRE: ${{ secrets.STORE_TENANT_ID }}
+          VENDEUR: ${{ secrets.STORE_SELLER_ID }}
+          CLIENT: ${{ secrets.STORE_CLIENT_ID }}
+          CLE: ${{ secrets.STORE_CLIENT_SECRET }}
+          CLE_ECRITURE: ${{ secrets.JSONBIN_CREATE_KEY }}
+          CLE_LECTURE: ${{ secrets.JSONBIN_READ_KEY }}
+        run: |
+          $manque = @()
+          if (-not ($env:LOCATAIRE -and $env:VENDEUR -and $env:CLIENT -and $env:CLE)) { $manque += 'les secrets STORE_*' }
+          if (-not ($env:CLE_ECRITURE -and $env:CLE_LECTURE)) { $manque += 'les secrets JSONBIN_*, sans lesquels le partage échoue' }
+          if ($manque) { throw "Envoi impossible. Il manque : $($manque -join ' ; ')" }
+
+      - name: Installer l'outil du Store
+        uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
+
+      - name: Envoyer
+        shell: pwsh
+        env:
+          LOCATAIRE: ${{ secrets.STORE_TENANT_ID }}
+          VENDEUR: ${{ secrets.STORE_SELLER_ID }}
+          CLIENT: ${{ secrets.STORE_CLIENT_ID }}
+          CLE: ${{ secrets.STORE_CLIENT_SECRET }}
+          DESTINATION: ${{ inputs.destination }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          msstore reconfigure --tenantId $env:LOCATAIRE --sellerId $env:VENDEUR --clientId $env:CLIENT --clientSecret $env:CLE
+          # Un brouillon se relit et s'envoie depuis le Partner Center ; l'outil remplace un brouillon déjà commencé
+          $options = @('-id', '9NWJ0HXZPPJ6', '--replacePackages')
+          if ($env:DESTINATION -eq 'brouillon') { $options += '--noCommit' }
+          msstore publish (Get-Item paquet/*.msix).FullName @options

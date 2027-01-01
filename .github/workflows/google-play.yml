@@ -1,0 +1,130 @@
+name: Google Play
+
+# Paquet de publication de l'application Android (.aab), puis son envoi à Google Play.
+# Actions → Google Play → Run workflow : paquet seul, brouillon dans la Play Console, ou publication.
+# Une PR fabrique et essaie le paquet, sans l'envoyer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Que faire du paquet ?
+        type: choice
+        default: paquet
+        options:
+          - paquet
+          - brouillon
+          - publication
+  pull_request:
+    paths-ignore:
+      - 'guide/**'
+      - '**.md'
+
+permissions:
+  contents: read
+
+jobs:
+  paquet:
+    name: Paquet Android (AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      JSONBIN_CREATE_KEY: ${{ secrets.JSONBIN_CREATE_KEY }}
+      JSONBIN_READ_KEY: ${{ secrets.JSONBIN_READ_KEY }}
+      GRADLE_OPTS: -Dorg.gradle.welcome=never
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Préparer le build
+        uses: ./.github/actions/setup-build
+
+      - name: Construire le paquet, et l'application que Google Play en tirera
+        run: ./gradlew :composeApp:bundleRelease :composeApp:packageReleaseUniversalApk --stacktrace
+
+      - name: Avertir si le paquet n'a pas les clés du partage
+        if: env.JSONBIN_CREATE_KEY == '' || env.JSONBIN_READ_KEY == ''
+        run: |
+          echo "::warning::Paquet d'essai, à ne pas envoyer à Google Play : sans les secrets JSONBIN_*, le partage échoue"
+
+      - name: Archiver le paquet
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VetNutriMP-aab
+          path: composeApp/build/outputs/bundle/release/*.aab
+          compression-level: 0 # un AAB est déjà compressé
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Passer l'application à l'essai
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: VetNutriMP-essai-apk
+          path: composeApp/build/outputs/apk_from_bundle/release/*.apk
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  # À part : Gradle et l'émulateur se disputeraient la mémoire.
+  essai:
+    name: Essai dans un émulateur
+    needs: paquet
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Récupérer l'application
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: VetNutriMP-essai-apk
+          path: essai
+
+      - name: L'installer et l'ouvrir
+        run: |
+          sudo chmod 666 /dev/kvm
+          scripts/check_android.sh essai/*.apk
+
+  # Secrets du dépôt : les cinq PLAY_* ci-dessous, et JSONBIN_* pour le partage. Gradle et ses modules ne voient pas les PLAY_*.
+  envoi:
+    name: Envoi à Google Play
+    needs: [paquet, essai]
+    if: contains(fromJSON('["brouillon", "publication"]'), inputs.destination)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+      PLAY_KEYSTORE: ${{ secrets.PLAY_KEYSTORE }}
+      PLAY_KEYSTORE_PASSWORD: ${{ secrets.PLAY_KEYSTORE_PASSWORD }}
+      PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+      PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Récupérer le paquet
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: VetNutriMP-aab
+          path: paquet
+
+      - name: Contrôler ce qui manque
+        env:
+          JSONBIN_CREATE_KEY: ${{ secrets.JSONBIN_CREATE_KEY }}
+          JSONBIN_READ_KEY: ${{ secrets.JSONBIN_READ_KEY }}
+        run: |
+          manque=()
+          for secret in PLAY_SERVICE_ACCOUNT PLAY_KEYSTORE PLAY_KEYSTORE_PASSWORD PLAY_KEY_ALIAS PLAY_KEY_PASSWORD \
+              JSONBIN_CREATE_KEY JSONBIN_READ_KEY; do
+            [[ -n ${!secret} ]] || manque+=("$secret")
+          done
+          if [[ ${#manque[@]} -gt 0 ]]; then
+            echo "::error::Envoi impossible. Secrets manquants : ${manque[*]}"
+            exit 1
+          fi
+
+      - name: Signer et envoyer
+        env:
+          DESTINATION: ${{ inputs.destination }}
+        run: scripts/envoi_google_play.sh paquet/*.aab "$DESTINATION"
