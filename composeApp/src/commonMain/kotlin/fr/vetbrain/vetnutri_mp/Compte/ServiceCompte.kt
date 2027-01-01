@@ -335,7 +335,7 @@ object PagesLegales {
     fun confidentialite(site: String?, langue: String): String =
             site(site) + if (langue == "fr") "/confidentialite.html" else "/privacy.html"
 
-    /** Téléchargement des applications (GitHub, App Store, Google Play), sans compte. */
+    /** Téléchargement des applications (GitHub, Microsoft Store, App Store, Google Play), sans compte. */
     fun telechargement(site: String?): String = site(site) + "/telecharger"
 
     /** Demande d'un lien pour choisir un nouveau mot de passe, sans compte ouvert. */
@@ -343,6 +343,9 @@ object PagesLegales {
 
     /** Cours de nutrition de VetBrain, en accès libre (en français). */
     const val COURS_VETBRAIN = "https://vetbrain.fr/index.php/cours/"
+
+    /** Le même guide, page par page, sur le wiki du dépôt public (en français). */
+    const val GUIDE_EN_LIGNE = "https://github.com/vinlmoe/VetNutri/wiki"
 
     /** Guide d'utilisation en PDF, copié de docs/guide_utilisateur par la tâche Gradle siteWeb. */
     fun guide(site: String?, langue: String): String =

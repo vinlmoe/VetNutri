@@ -54,7 +54,8 @@ fun App(appDatabase: AppDatabase, bases: BasesParEspace<AppDatabase>? = null) {
         val options = remember(base) {
             OptionsApplication(
                     verifierIntegrite = { base.checkIntegrity() },
-                    temoinChangementsBase = { ecritures.value.takeIf { it >= 0 } }
+                    temoinChangementsBase = { ecritures.value.takeIf { it >= 0 } },
+                    memoireDeSauvegarde = base.memoireDeSauvegarde
             )
         }
         AppPrincipale(appContainer, options)

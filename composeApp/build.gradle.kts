@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -405,7 +406,21 @@ compose.desktop {
     application {
         mainClass = desktopMainClass
 
-        buildTypes.release { proguard { isEnabled.set(false) } }
+        // Java réserve sa compilation la plus poussée, la moitié du calcul d'un démarrage, aux méthodes cinq fois plus
+        // sollicitées que par défaut : les calculs longs (formulation, multi-rations) gardent leur vitesse.
+        jvmArgs(
+            "-XX:Tier4InvocationThreshold=25000",
+            "-XX:Tier4MinInvocationThreshold=3000",
+            "-XX:Tier4CompileThreshold=75000",
+            "-XX:Tier4BackEdgeThreshold=200000"
+        )
+
+        buildTypes.release {
+            proguard { isEnabled.set(false) }
+            // Archive des classes du démarrage, faite à l'empaquetage en lançant l'application (LancementDEssai) :
+            // il faut un écran, ou xvfb-run. Seules les tâches « Release » en profitent (packageReleaseDmg…).
+            aot { mode = AotMode.AppCdsPrebuild }
+        }
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Deb)

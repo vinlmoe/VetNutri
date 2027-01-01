@@ -33,6 +33,7 @@ import fr.vetbrain.vetnutri_mp.Navigation.AvecRetourSysteme
 import fr.vetbrain.vetnutri_mp.Navigation.ResultatsImports
 import fr.vetbrain.vetnutri_mp.Navigation.Screen
 import fr.vetbrain.vetnutri_mp.Service.BackupService
+import fr.vetbrain.vetnutri_mp.Service.MemoireDeSauvegarde
 import fr.vetbrain.vetnutri_mp.Service.ajouterMotsClesParDefaut
 import fr.vetbrain.vetnutri_mp.Service.ajouterReferenceParDefaut
 import fr.vetbrain.vetnutri_mp.Sync.SynchronisationService
@@ -43,8 +44,10 @@ import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.View.BandeauAnnonces
 import fr.vetbrain.vetnutri_mp.View.BandeauConflits
 import fr.vetbrain.vetnutri_mp.View.ONGLET_CONSEILS
+import fr.vetbrain.vetnutri_mp.View.RechercheVersion
 import fr.vetbrain.vetnutri_mp.View.StartupBackupDialog
 import fr.vetbrain.vetnutri_mp.View.StartupScreen
+import fr.vetbrain.vetnutri_mp.View.UpdateDialog
 import fr.vetbrain.vetnutri_mp.ViewModel.AccesPublicsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalListViewModel
@@ -70,8 +73,13 @@ import fr.vetbrain.vetnutri_mp.ViewModel.ReferenceEvViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.StartupViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.rememberViewModel
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 private const val TAG = "AppPrincipale"
+
+/** Le contrôle relit toute la base : il attend que l'application soit affichée. */
+private val ATTENTE_CONTROLE_INTEGRITE = 10.seconds
 
 /**
  * Ce qui distingue les plateformes autour de l'application commune.
@@ -84,6 +92,8 @@ private const val TAG = "AppPrincipale"
  * @property site version web : adresse de la page (liens des cas et des boîtes de dépôt), au lieu du site par défaut.
  * @property temoinChangementsBase applications installées : compteur des écritures de la base (null s'il n'est pas
  *   fiable) ; la sauvegarde automatique ne repasse que s'il a bougé ([BackupService.temoinDeChangement]).
+ * @property memoireDeSauvegarde applications installées : ce que la dernière sauvegarde automatique contient déjà, pour
+ *   ne pas la refaire au lancement si rien n'a changé.
  */
 data class OptionsApplication(
     val enLigne: Boolean = false,
@@ -91,7 +101,8 @@ data class OptionsApplication(
     val compteEnLigne: (@Composable () -> Unit)? = null,
     val actionsCompte: ActionsCompteEnLigne? = null,
     val site: String? = null,
-    val temoinChangementsBase: (suspend () -> Long?)? = null
+    val temoinChangementsBase: (suspend () -> Long?)? = null,
+    val memoireDeSauvegarde: MemoireDeSauvegarde? = null
 )
 
 /** Version web : les écrans masquent ce qui n'a pas de sens en ligne (fichiers locaux, base embarquée). */
@@ -138,16 +149,21 @@ fun AppPrincipale(appContainer: AppContainer, options: OptionsApplication = Opti
         LaunchedEffect(appContainer) { ajouterReferenceParDefaut(appContainer.biblioRefRepository) }
         LaunchedEffect(Unit) {
             startupService.backupService.temoinDeChangement = options.temoinChangementsBase
+            startupService.backupService.memoire = options.memoireDeSauvegarde
             startupService.initialize()
             backupService = startupService.backupService
         }
     }
     LaunchedEffect(Unit) {
-        if (options.verifierIntegrite?.invoke() == false) DatabaseChangeNotifier.notifyChange(
+        if (options.verifierIntegrite == null) return@LaunchedEffect
+        delay(ATTENTE_CONTROLE_INTEGRITE)
+        if (!options.verifierIntegrite.invoke()) DatabaseChangeNotifier.notifyChange(
             DatabaseChangeNotifier.ChangeType.DATABASE_CORRUPTION_DETECTED,
             "PRAGMA integrity_check a échoué au démarrage"
         )
     }
+    val rechercheVersion = remember { RechercheVersion() }
+    if (!options.enLigne) LaunchedEffect(Unit) { rechercheVersion.lancer() }
     LaunchedEffect(Unit) { EchelleInterface.charger() }
     LaunchedEffect(examSession) {
         models.animalListViewModel.setExamSession(examSession)
@@ -193,6 +209,7 @@ fun AppPrincipale(appContainer: AppContainer, options: OptionsApplication = Opti
                 if (showStartupScreen) StartupScreen(
                     startupViewModel = startupViewModel,
                     settingsViewModel = models.settingsViewModel,
+                    rechercheVersion = rechercheVersion,
                     onDatabaseReady = { showStartupScreen = false },
                     onShowBackupDialog = { showStartupBackupDialog = true },
                     onStartExam = { session -> examSession = session },
@@ -208,6 +225,10 @@ fun AppPrincipale(appContainer: AppContainer, options: OptionsApplication = Opti
                 UserErrorDialog()
                 LocalOutilDocuments.current?.Fenetre()
                 ResultatsImports(models.animalListViewModel, models.settingsViewModel)
+                // Jamais pendant un examen
+                if (examSession == null) rechercheVersion.nouvelleVersion?.let {
+                    UpdateDialog(it, onDismiss = rechercheVersion::fermer)
+                }
                 val sauvegardes = models.backupRestoreViewModel
                 if (showStartupBackupDialog && sauvegardes != null) StartupBackupDialog(
                     viewModel = sauvegardes,

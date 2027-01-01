@@ -74,7 +74,7 @@ val LocalOuvrirAdministrationSite = compositionLocalOf<(() -> Unit)?> { null }
  * Liens vers les conditions générales d'utilisation et la politique de confidentialité publiées
  * par le site [site] (adresse du serveur ; à défaut, [PagesLegales.SITE_PAR_DEFAUT]), dans la
  * langue de l'interface (anglais pour une autre langue que le français). [avecLiensDuSite] : aussi
- * le guide d'utilisation, le téléchargement des applications et les cours de VetBrain (version web).
+ * le guide d'utilisation (PDF et wiki), le téléchargement des applications et les cours de VetBrain (version web).
  */
 @Composable
 fun LiensLegaux(
@@ -90,6 +90,7 @@ fun LiensLegaux(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSizes.paddingSmall)) {
             if (avecLiensDuSite) {
                 BoutonTexte(translate("legal.guide")) { ouvrir(PagesLegales.guide(site, langue)) }
+                BoutonTexte(translate("legal.guideEnLigne")) { ouvrir(PagesLegales.GUIDE_EN_LIGNE) }
                 BoutonTexte(translate("legal.telecharger")) { ouvrir(PagesLegales.telechargement(site)) }
                 BoutonTexte(translate("legal.cours")) { ouvrir(PagesLegales.COURS_VETBRAIN) }
             }

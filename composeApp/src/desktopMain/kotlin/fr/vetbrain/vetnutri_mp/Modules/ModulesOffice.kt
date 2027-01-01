@@ -30,7 +30,7 @@ internal enum class ModuleOffice(val nom: String, val fichier: String, val sourc
         val (description, propre) = ressourceModule("$source.bas", ::chaine).split("\n\n", limit = 2)
         val commun = ressourceModule("commun.bas", ::chaine)
             .replace("@DESCRIPTION@", description).replace("@MODULE@", source)
-        return "$commun\n$propre".replace("\r\n", "\n").replace("\n", "\r\n")
+        return "$commun\n$propre".replace("\n", "\r\n")
     }
 
     /** Complément complet, à déposer dans le dossier de démarrage du logiciel. */

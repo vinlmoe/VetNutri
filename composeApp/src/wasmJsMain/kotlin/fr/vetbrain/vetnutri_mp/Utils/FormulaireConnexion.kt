@@ -32,7 +32,8 @@ private fun afficherJs(
         libelleConnexion: String, libelleInscription: String,
         libelleConditions: String, adresseConditions: String,
         libelleConfidentialite: String, adresseConfidentialite: String,
-        libelleGuide: String, adresseGuide: String, libelleTelecharger: String, adresseTelecharger: String,
+        libelleGuide: String, adresseGuide: String, libelleGuideEnLigne: String, adresseGuideEnLigne: String,
+        libelleTelecharger: String, adresseTelecharger: String,
         libelleOu: String, libelleGoogle: String, adresseGoogle: String, libelleApple: String, adresseApple: String,
         libelleAccesPublic: String, adresseAccesPublic: String, auteur: String,
         gratuit: String, libelleOubli: String, adresseOubli: String, libelleCours: String, adresseCours: String,
@@ -78,6 +79,7 @@ private fun afficherJs(
         lien('connexion-conditions', libelleConditions, adresseConditions);
         lien('connexion-confidentialite', libelleConfidentialite, adresseConfidentialite);
         lien('connexion-guide', libelleGuide, adresseGuide);
+        lien('connexion-guide-en-ligne', libelleGuideEnLigne, adresseGuideEnLigne);
         lien('connexion-telecharger', libelleTelecharger, adresseTelecharger);
         lien('connexion-acces-public', libelleAccesPublic, adresseAccesPublic);
         lien('connexion-oubli', libelleOubli, adresseOubli);
@@ -154,7 +156,8 @@ private class FormulairePage : FormulaireConnexionNavigateur {
                 etat.libelleConnexion, etat.libelleInscription,
                 etat.libelleConditions, etat.adresseConditions,
                 etat.libelleConfidentialite, etat.adresseConfidentialite,
-                etat.libelleGuide, etat.adresseGuide, etat.libelleTelecharger, etat.adresseTelecharger,
+                etat.libelleGuide, etat.adresseGuide, etat.libelleGuideEnLigne, etat.adresseGuideEnLigne,
+                etat.libelleTelecharger, etat.adresseTelecharger,
                 etat.libelleOu, etat.libelleGoogle, etat.adresseGoogle, etat.libelleApple, etat.adresseApple,
                 etat.libelleAccesPublic, etat.adresseAccesPublic, etat.auteur,
                 etat.gratuit, etat.libelleMotDePasseOublie, etat.adresseMotDePasseOublie,

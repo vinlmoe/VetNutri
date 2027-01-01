@@ -75,6 +75,10 @@ abstract class AppDatabase : RoomDatabase(), DaosApplication {
     /** Fiches de patients changées par la synchronisation depuis l'ouverture de cette base. */
     val receptions = JournalReceptions()
 
+    /** Ce que la dernière sauvegarde automatique contient déjà ; null pour une base ouverte sans [getRoomDatabase]. */
+    var memoireDeSauvegarde: TemoinDeCopie? = null
+        internal set
+
     /**
      * Arrête les [lectures], attend leur fin, puis ferme la base. Fermer pendant une lecture fait planter
      * SQLite (SIGSEGV) et le programme : ne pas appeler `close()` sur une base dont des dépôts se servent.
@@ -117,16 +121,23 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
  * remplace.
  */
 suspend fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>, dbPath: String): AppDatabase =
-        withContext(AppDispatchers.IO) { openRoomDatabase(builder, dbPath) }
+        withContext(AppDispatchers.IO) {
+            val memoire = TemoinDeCopie(dbPath, "sauvegarde")
+            openRoomDatabase(builder, dbPath, memoire).also { it.memoireDeSauvegarde = memoire }
+        }
 
-private suspend fun openRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>, dbPath: String): AppDatabase {
+private suspend fun openRoomDatabase(
+        builder: RoomDatabase.Builder<AppDatabase>,
+        dbPath: String,
+        memoire: TemoinDeCopie
+): AppDatabase {
     // « Réinitialiser » demandé sur un téléphone ou une tablette au lancement précédent
     appliquerMiseDeCoteDemandee(dbPath)
     // Base créée par une version plus récente (ou retour sur une branche plus ancienne) : la mettre
     // de côté AVANT la sauvegarde .bak et l'ouverture Room, pour ne jamais la perdre.
-    protectDatabaseAgainstVersionChange(dbPath, DATABASE_SCHEMA_VERSION)?.let { message ->
-        DatabaseChangeNotifier.notifyChange(ChangeType.DATABASE_VERSION_UPDATED, message)
-    }
+    val sauvegarde = memoire.copieAJour()
+    val echange = protectDatabaseAgainstVersionChange(dbPath, DATABASE_SCHEMA_VERSION)
+    if (echange != null) DatabaseChangeNotifier.notifyChange(ChangeType.DATABASE_VERSION_UPDATED, echange)
     backupDatabaseFiles(dbPath)
 
     // Room ouvre la connexion de façon paresseuse : valider explicitement le fichier ici afin que
@@ -137,6 +148,9 @@ private suspend fun openRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>,
                 ChangeType.DATABASE_CORRUPTION_DETECTED,
                 "Le fichier SQLite est illisible et a été préservé sous .corrupt"
         )
+    } else if (echange == null && sauvegarde != null) {
+        // Ces contrôles ont seulement versé le WAL dans la base : le fichier a changé, pas son contenu
+        memoire.etat()?.let { memoire.noter(it, sauvegarde) }
     }
 
     // Pas de `fallbackToDestructiveMigration` : un échec est traité ci-dessous, sans rien effacer.

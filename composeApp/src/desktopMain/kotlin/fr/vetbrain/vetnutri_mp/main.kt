@@ -51,6 +51,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -74,6 +75,7 @@ private var desktopAppDatabase: AppDatabase? = null
 
 /** Lance l'application, ou fait seulement l'import demandé en ligne de commande (`import-ani fichier.json`…). */
 suspend fun main(args: Array<String> = emptyArray()) {
+    LancementDEssai.preparer()
     LocalizationManager.initialize()
     val appDatabase = getRoomDatabase(getDatabaseBuilder(), getDatabasePath())
     desktopAppDatabase = appDatabase
@@ -104,19 +106,23 @@ suspend fun main(args: Array<String> = emptyArray()) {
         }
         val fermeture = rememberCoroutineScope()
         var ferme by remember { mutableStateOf(false) }
+        fun fermer() {
+            if (ferme) return
+            ferme = true
+            fermeture.launch {
+                // Un document qui attend une réponse la reçoit avant l'arrêt
+                withTimeoutOrNull(ATTENTE_DOCUMENTS_MS) { reponseAuxDocuments.cancelAndJoin() }
+                appScope.cancel()
+                exitApplication()
+            }
+        }
+        if (LancementDEssai.enCours) LaunchedEffect(Unit) {
+            delay(LancementDEssai.DUREE)
+            fermer()
+        }
 
         Window(
-            onCloseRequest = {
-                if (!ferme) {
-                    ferme = true
-                    fermeture.launch {
-                        // Un document qui attend une réponse la reçoit avant l'arrêt
-                        withTimeoutOrNull(ATTENTE_DOCUMENTS_MS) { reponseAuxDocuments.cancelAndJoin() }
-                        appScope.cancel()
-                        exitApplication()
-                    }
-                }
-            },
+            onCloseRequest = ::fermer,
             visible = !ferme,
             icon = painterResource("icon.png"),
             title = "VetNutri",
