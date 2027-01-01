@@ -2,7 +2,7 @@
 
 1.  Liste des animaux : **+**, ou ligne d’un animal existant.
 2.  **Consultations** : **+**, ou **Consultation de suivi** depuis la précédente.
-3.  Poids ; référence générale, et complémentaires en cas de maladie.
+3.  Poids ; référence générale, et complémentaires en cas de maladie ou d’effort particulier.
 4.  NEC.
 5.  Poids idéal : **Utiliser ce poids** ou sa propre valeur ; valider.
 6.  **Rations** : **+** dans **Aliments de la ration**, rechercher, saisir la quantité, ajouter.

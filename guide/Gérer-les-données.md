@@ -47,7 +47,7 @@ Le bouton **Données de calcul** donne accès aux éléments sur lesquels repose
 - **①** Les quatre onglets des données de calcul.
 - **②** La recherche d’un référentiel.
 - **③** Nom, espèce et stade physiologique du référentiel.
-- **④** Une ligne rouge signale un référentiel de maladie, à ajouter en référence complémentaire.
+- **④** Une ligne rouge signale un référentiel de maladie ou d’activité, à ajouter en référence complémentaire.
 - **⑤** Modifier, dupliquer ou supprimer le référentiel.
 - **⑥** **+** crée un référentiel.
 

@@ -87,7 +87,7 @@ Les champs marqués d’un astérisque (poids et référence générale) sont n�
 1.  Dans le même formulaire, sous le poids, repérez **Références nutritionnelles**.
 2.  Cliquez dans le champ **Référence générale** : la liste des référentiels de l’espèce s’ouvre.
 3.  Tapez quelques lettres dans la recherche **①** si la liste est longue, puis cliquez sur la ligne voulue **③** : ici *Adulte \>25kg*.
-4.  Si l’animal a une maladie à prendre en compte, cliquez sur **Ajouter une référence complémentaire**. Si le référentiel demande des variables (poids adulte attendu d’un chiot, par exemple), elles apparaissent dessous.
+4.  Si une maladie ou un effort particulier est à prendre en compte, cliquez sur **Ajouter une référence complémentaire**. Si le référentiel demande des variables (poids adulte attendu d’un chiot, par exemple), elles apparaissent dessous.
 5.  Validez la consultation avec le bouton coché.
 
 ![Choix du référentiel général.](images/13_choix_referentiel.png)
@@ -98,7 +98,7 @@ Les champs marqués d’un astérisque (poids et référence générale) sont n�
 
 > **Pourquoi ?**
 >
-> Le référentiel contient les besoins (minimum, optimum, maximum) de chaque nutriment pour un type d’animal, ainsi que l’équation du besoin énergétique. C’est la règle à laquelle la ration sera comparée : un mauvais référentiel donne une analyse fausse, même avec une bonne ration. Les **Coefficients d’ajustement énergétique** K1 à K5, repliés plus bas dans le formulaire (un clic les déplie), modulent le besoin énergétique (activité, stérilisation, environnement…).
+> Le référentiel contient les besoins (minimum, optimum, maximum) de chaque nutriment pour un type d’animal, ainsi que l’équation du besoin énergétique. C’est la règle à laquelle la ration sera comparée : un mauvais référentiel donne une analyse fausse, même avec une bonne ration. Les **Coefficients d’ajustement énergétique** K1 à K5, repliés plus bas dans le formulaire (un clic les déplie), modulent le besoin énergétique (race, activité habituelle, stérilisation, objectif de poids…).
 
 > **À retenir**
 >
@@ -138,7 +138,7 @@ Avec 380 g de l’aliment, l’onglet **Rations** se présente ainsi.
 
 *Analyse de la ration de 380 g.*
 
-- **①** **Valeurs métaboliques** : poids, poids idéal, poids métabolique, besoin énergétique standard (BEE) et besoin énergétique (BE).
+- **①** **Valeurs métaboliques** : poids, poids idéal, poids métabolique, besoin énergétique à l’entretien (BEE, « besoin énergétique standard » dans l’application) et besoin énergétique (BE).
 - **②** **Coefficients** K1 à K5 et coefficient d’ajustement. Le crayon les modifie.
 - **③** **Bilan énergétique** : énergie apportée, couverture du besoin, K observé et K calculé. **C’est le premier chiffre à regarder.**
 - **④** Les rations de la consultation.

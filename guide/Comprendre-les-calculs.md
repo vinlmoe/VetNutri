@@ -21,17 +21,20 @@ Pour un cheval, un point de NEC correspond à 4 % de poids : un cheval de 500 
     P_{\text{mét}} = P^{0{,}75} \qquad\text{Filou : } 32^{0{,}75} = 13{,}45\ \text{kg}^{0{,}75}
     ```
 
-2.  Le **besoin énergétique standard** (BEE) applique l’équation du référentiel. Pour le référentiel de l’exemple :
+2.  Le **besoin énergétique à l’entretien** (BEE) applique l’équation du référentiel. Pour le référentiel de l’exemple :
 
     ```math
     \text{BEE} = 130 \times P^{0{,}75} = 130 \times 13{,}45 = 1749\ \text{kcal/j}
     ```
 
-3.  Le **K calculé** est le produit des coefficients K1 à K5 et du coefficient d’ajustement. Le **besoin énergétique** (BE) en découle, augmenté le cas échéant de l’énergie demandée par les références de maladie :
+3.  Le **K calculé** est le produit des coefficients K1 à K5 et du coefficient d’ajustement.
+4.  Le **besoin énergétique** (BE) est le BEE multiplié par K, plus les besoins supplémentaires liés à une maladie ou à une activité :
 
     ```math
-    \text{BE} = \text{BEE} \times K \;(+\ \text{énergie des références complémentaires})
+    \text{BE} = \text{BEE} \times K + \text{besoins supplémentaires (maladie, activité)}
     ```
+
+    L’activité habituelle est déjà dans K. Les besoins supplémentaires viennent des références complémentaires de la consultation, quand elles ont une équation d’**Énergie complémentaire** : pour un chien, *Déplacement long* ajoute l’énergie de l’effort, d’après la distance parcourue et le poids porté. Sans elles, $`\text{BE} = \text{BEE} \times K`$.
 
 > **À retenir**
 >
@@ -74,7 +77,7 @@ Avec 675 g : $`1725 / 1749 = 99~\%`$ et $`K_{\text{observé}} = 0{,}99`$. Le K 
 
 ## Les apports
 
-Les apports sont exprimés dans l’unité du référentiel. En « pour 1000 kcal de besoin », l’apport journalier est rapporté au **besoin énergétique standard** (BEE), et non à l’énergie de la ration :
+Les apports sont exprimés dans l’unité du référentiel. En « pour 1000 kcal de besoin », l’apport journalier est rapporté au **besoin énergétique à l’entretien** (BEE), et non à l’énergie de la ration :
 
 ```math
 \text{apport (g/1000 kcal)} = \frac{\text{apport journalier (g/j)}}{\text{BEE (kcal/j)}} \times 1000
