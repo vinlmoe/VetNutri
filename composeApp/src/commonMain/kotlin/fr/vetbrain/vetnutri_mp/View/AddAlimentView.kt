@@ -38,15 +38,16 @@ import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
 import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
-import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.Utils.nombreCourt
+import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
+import fr.vetbrain.vetnutri_mp.Utils.signalerEchec
 import fr.vetbrain.vetnutri_mp.View.Components.FoodSearchComponent
 import fr.vetbrain.vetnutri_mp.View.Components.FoodSearchConfig
 import fr.vetbrain.vetnutri_mp.View.Components.FoodSearchLayout
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.FoodEditViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.lancerEcriture
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Choix d'un aliment et de sa quantité à ajouter à [ration], ou à une ration nouvelle. [besoinEnergetiqueTotal]
@@ -85,7 +86,15 @@ fun AddAlimentView(
         val id = idChoisi?.takeIf { it.isNotBlank() }
         if (id != null && choisi?.uuid == id) return@LaunchedEffect
         enLecture = id != null
-        choisi = id?.let { lireOuNull("AddAlimentView", "Aliment $it illisible") { viewModel.getAlimentComplet(it) } }
+        choisi = try {
+            id?.let { viewModel.getAlimentComplet(it) }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            signalerEchec("multiration.erreur.chargement", e)
+            // Choix oublié : toucher de nouveau l'aliment relance la lecture
+            viewModel.setAddAlimentSelectedFoodId(null)
+            null
+        }
         enLecture = false
     }
 
@@ -182,7 +191,7 @@ fun AddAlimentView(
                         "addAliment.ajoute", nombreCourt(quantite, 1), aliment.nom.orEmpty(), ration.name
                     )
                 },
-                onNouvelleRation = { quantite -> scope.launch { ajouterANouvelleRation(aliment, quantite) } }
+                onNouvelleRation = { quantite -> scope.lancerEcriture { ajouterANouvelleRation(aliment, quantite) } }
             )
         }
     }

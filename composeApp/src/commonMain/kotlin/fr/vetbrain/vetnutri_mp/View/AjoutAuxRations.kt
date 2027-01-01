@@ -23,7 +23,7 @@ import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
 import fr.vetbrain.vetnutri_mp.Utils.UserErrors
 import fr.vetbrain.vetnutri_mp.Utils.orUserError
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
-import kotlinx.coroutines.launch
+import fr.vetbrain.vetnutri_mp.ViewModel.lancerEcriture
 
 /** Quantité (g) d'un aliment qu'on vient d'ajouter à une ration. */
 private const val QUANTITE_AJOUTEE = 100.0
@@ -34,7 +34,7 @@ internal fun AjoutAuxRations(viewModel: AnimalDetailViewModel, aliment: AlimentE
     val scope = rememberCoroutineScope()
     fun ajouter(nouvelleRation: Boolean) {
         val choisi = aliment.orUserError(translate("erreur.raison.aucunAliment")) ?: return
-        scope.launch { viewModel.ajouterAUneRation(choisi, nouvelleRation) }
+        scope.lancerEcriture { viewModel.ajouterAUneRation(choisi, nouvelleRation) }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         FloatingActionButton(
@@ -72,13 +72,13 @@ private suspend fun AnimalDetailViewModel.ajouterAUneRation(aliment: AlimentEv, 
     val ration = depart.copy(
         alimentMutableList = ajouterOuCumulerAliment(depart.alimentMutableList, ligne).toMutableList()
     )
-    val rations = consultation.rations.toMutableList()
-    val rang = rations.indexOfFirst { it.uuid == ration.uuid }
-    when {
-        nouvelleRation -> rations += ration
-        rang >= 0 -> rations[rang] = ration
-        else -> return UserErrors.report(translate("erreur.rationHorsConsultation", ration.name))
+    if (nouvelleRation) addRationToConsultation(ration)
+    else {
+        val rations = consultation.rations.toMutableList()
+        val rang = rations.indexOfFirst { it.uuid == ration.uuid }
+        if (rang < 0) return UserErrors.report(translate("erreur.rationHorsConsultation", ration.name))
+        rations[rang] = ration
+        updateConsultation(consultation.copy(rations = rations))
     }
-    updateConsultation(consultation.copy(rations = rations))
     selectRation(ration)
 }
