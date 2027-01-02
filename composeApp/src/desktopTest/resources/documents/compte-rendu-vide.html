@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'/>
+    <style>
+        body { font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; font-size: 12pt; color: #222; }
+        h1 { font-size: 20pt; margin: 0 0 8px 0; }
+        h2 { font-size: 14pt; margin: 16px 0 8px 0; }
+        .section { margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 6px 8px; }
+        th { background: #f5f5f5; text-align: left; }
+        .muted { color: #666; }
+        .small { font-size: 10pt; }
+        .header-card { border: 2px solid #222; padding: 10px; margin-bottom: 12px; }
+        .header-card .logo { margin-bottom: 6px; }
+        .header-card .logo img { max-height: 70px; max-width: 220px; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .right { text-align: right; }
+
+        /* Table nutriments : layout fixe requis pour que le bullet graph SVG (width:100%)
+           ait une largeur de colonne déjà connue, sinon le moteur PDF plante en essayant
+           de résoudre le pourcentage avant que la largeur de colonne soit calculée. */
+        .nutrient-table { table-layout: fixed; }
+        .nutrient-table col.col-nom { width: 28%; }
+        .nutrient-table col.col-valeur { width: 27%; }
+        .nutrient-table col.col-repere { width: 45%; }
+        .nutrient-table tr { break-inside: avoid; page-break-inside: avoid; }
+        .bullet-graph { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+        .bullet-graph td { border: 0; padding: 0; line-height: 0; font-size: 0; }
+        .bullet-graph-zone td { height: 8px; }
+        .bullet-graph-apport td { height: 4px; }
+        
+        /* Styles pour les bullet graphs */
+        .bullet-graphs-container { margin-top: 12px; }
+        .bullet-graph-item { margin-bottom: 20px; padding: 12px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+        .bullet-graph-item h3 { margin: 0 0 8px 0; font-size: 12pt; color: #333; }
+        .bullet-graph-image { max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 4px; }
+        @page { size: A4 landscape; margin: 1cm; }
+    </style>
+    <title>Ration analysis</title>
+</head>
+<body>
+    <h1>Ration analysis</h1><div class='header-card'>
+    
+    <div class='two-col'>
+        <div>Clinique &lt;des&gt; Tilleuls<br/>69000 Lyon</div>
+        <div class='right'>Phone: 0400000000<br/>Email: c@d.fr</div>
+    </div>
+</div></body>
+</html>

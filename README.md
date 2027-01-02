@@ -38,6 +38,7 @@ Il faut le JDK 21, plus le SDK Android 37.1 (Android) ou Xcode (iPhone et iPad).
 ./gradlew :composeApp:run            # ordinateur
 ./gradlew :composeApp:assembleDebug  # Android
 ./gradlew :composeApp:siteWeb        # navigateur, dans composeApp/build/siteWeb
+./gradlew :composeApp:desktopTest    # tests (variables JSONBIN_CREATE_KEY et JSONBIN_READ_KEY non vides)
 ```
 
 iPhone et iPad : ouvrir `iosApp/iosApp.xcodeproj` dans Xcode.

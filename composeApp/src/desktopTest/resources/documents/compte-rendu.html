@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'/>
+    <style>
+        body { font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; font-size: 12pt; color: #222; }
+        h1 { font-size: 20pt; margin: 0 0 8px 0; }
+        h2 { font-size: 14pt; margin: 16px 0 8px 0; }
+        .section { margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 6px 8px; }
+        th { background: #f5f5f5; text-align: left; }
+        .muted { color: #666; }
+        .small { font-size: 10pt; }
+        .header-card { border: 2px solid #222; padding: 10px; margin-bottom: 12px; }
+        .header-card .logo { margin-bottom: 6px; }
+        .header-card .logo img { max-height: 70px; max-width: 220px; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .right { text-align: right; }
+
+        /* Table nutriments : layout fixe requis pour que le bullet graph SVG (width:100%)
+           ait une largeur de colonne déjà connue, sinon le moteur PDF plante en essayant
+           de résoudre le pourcentage avant que la largeur de colonne soit calculée. */
+        .nutrient-table { table-layout: fixed; }
+        .nutrient-table col.col-nom { width: 28%; }
+        .nutrient-table col.col-valeur { width: 27%; }
+        .nutrient-table col.col-repere { width: 45%; }
+        .nutrient-table tr { break-inside: avoid; page-break-inside: avoid; }
+        .bullet-graph { width: 100%; border-collapse: collapse; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
+        .bullet-graph td { border: 0; padding: 0; line-height: 0; font-size: 0; }
+        .bullet-graph-zone td { height: 8px; }
+        .bullet-graph-apport td { height: 4px; }
+        
+        /* Styles pour les bullet graphs */
+        .bullet-graphs-container { margin-top: 12px; }
+        .bullet-graph-item { margin-bottom: 20px; padding: 12px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; }
+        .bullet-graph-item h3 { margin: 0 0 8px 0; font-size: 12pt; color: #333; }
+        .bullet-graph-image { max-width: 100%; height: auto; border: 1px solid #ccc; border-radius: 4px; }
+        
+    </style>
+    <title>Bilan de &quot;Rex&quot;</title>
+</head>
+<body>
+    <h1>Bilan de &quot;Rex&quot;</h1><div class='header-card'>
+    <div class='logo'><img src='data:image/png;base64,AAAA' alt='Logo'/></div>
+    <div class='two-col'>
+        <div>Clinique &lt;des&gt; Tilleuls<br/>12 avenue<br/>69000 Lyon</div>
+        <div class='right'>Téléphone : 0400000000</div>
+    </div>
+</div><div class='section'>
+    <h2>Animal</h2>
+    <div><b>Identification :</b> 250&lt;1&gt;</div>
+    <div><b>Nom :</b> Rex &amp; Co</div>
+    <div><b>Espèce :</b> Chien</div>
+    <div class='small muted'><b>Identifiant VetNutri :</b> animal</div>
+</div><div class='section'>
+    <h2>Référentiel utilisé</h2>
+    <div><b>Nom :</b> Référentiel « test »</div>
+    <div class='small muted'><b>Identifiant VetNutri :</b> ref</div>
+</div><div class='section'>
+    <h2>Bilan énergétique</h2>
+    <table>
+        <tbody>
+            <tr><td>Poids métabolique</td><td class='right'>8.000 kg<sup>p</sup></td></tr>
+            <tr><td>Besoin énergétique standard (BEE)</td><td class='right'>800 kcal/j</td></tr>
+            <tr><td>Énergie additionnelle (référentiels maladies)</td><td class='right'>80 kcal/j</td></tr>
+            <tr><td><b>Besoin énergétique total (BE)</b></td><td class='right'><b>880 kcal/j</b></td></tr>
+            <tr><td>Énergie apportée par la ration</td><td class='right'>650 kcal/j</td></tr>
+            <tr><td>Couverture du besoin</td><td class='right'><span style='color:#F44336'>74 %</span></td></tr>
+            <tr><td>K calculé</td><td class='right'>1.10</td></tr>
+            <tr><td>K observé</td><td class='right'><span style='color:#FF9800'>0.95</span></td></tr>
+        </tbody>
+    </table>
+</div>            <div class='section'>
+                <h2>Composition de la ration</h2>
+                <table>
+                    <thead><tr><th>Couleur</th><th>Aliment</th><th>Quantité</th></tr></thead>
+                    <tbody>
+                        <tr><td><div style='width:14px;height:14px;border-radius:2px;background:#2E7D32;'></div></td><td>Marque, Croquettes &lt;adulte&gt; &amp; chiot</td><td style='text-align:right'>123.5 g<br/><small style='color: #666;'>2.1 sachet(s) de 60.0 g</small></td></tr>
+<tr><td><div style='width:14px;height:14px;border-radius:2px;background:#1565C0;'></div></td><td>Pâtée</td><td style='text-align:right'>61.7 g<br/><small style='color: #666;'>0.7 boîte(s) de 85.5 g</small></td></tr>
+<tr><td><div style='width:14px;height:14px;border-radius:2px;background:#EF6C00;'></div></td><td>Huile de colza</td><td style='text-align:right'>41.2 g<br/><small style='color: #666;'>44.7 ml (0.92 g/ml)</small></td></tr>
+<tr><td><div style='width:14px;height:14px;border-radius:2px;background:#AD1457;'></div></td><td>?</td><td style='text-align:right'>30.9 g</td></tr>
+                    </tbody>
+                </table>
+            </div>            <div class='section'>
+                <h2>Analyse nutritionnelle</h2>
+                <p>Besoins non calculés : Potassium. À renseigner : Activité du cheval.</p>
+                                <h3>Macronutriments</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Humidité</td><td class='right'>16 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Protéines</td><td class='right'>50 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:34.09%;background:#B00020;'></td><td style='width:11.36%;background:#2196F3;'></td><td style='width:22.73%;background:#4CAF50;'></td><td style='width:22.73%;background:#2196F3;'></td><td style='width:9.09%;background:#B00020;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:29.23%;background:#2E7D32;'></td><td style='width:4.38%;background:#1565C0;'></td><td style='width:0.97%;background:#EF6C00;'></td><td style='width:3.65%;background:#AD1457;'></td><td style='width:61.76%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Lipides</td><td class='right'>24 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>ENA</td><td class='right'>81 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Cellulose brute</td><td class='right'>6.1 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Cendres</td><td class='right'>14 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Énergie</td><td class='right'>707 kcal/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:74.38%;background:#B00020;'></td><td style='width:16.53%;background:#4CAF50;'></td><td style='width:9.09%;background:#B00020;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:40.58%;background:#2E7D32;'></td><td style='width:6.09%;background:#1565C0;'></td><td style='width:1.35%;background:#EF6C00;'></td><td style='width:5.07%;background:#AD1457;'></td><td style='width:46.91%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Matière sèche</td><td class='right'>305 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:42.27%;background:#2E7D32;'></td><td style='width:22.42%;background:#1565C0;'></td><td style='width:15.19%;background:#EF6C00;'></td><td style='width:11.03%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Minéraux</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Calcium</td><td class='right'>2.4 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:20.20%;background:#B00020;'></td><td style='width:70.71%;background:#4CAF50;'></td><td style='width:9.09%;background:#B00020;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:37.41%;background:#2E7D32;'></td><td style='width:5.61%;background:#1565C0;'></td><td style='width:1.25%;background:#EF6C00;'></td><td style='width:4.68%;background:#AD1457;'></td><td style='width:51.06%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Phosphore</td><td class='right'>1.8 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:90.91%;background:#2196F3;'></td><td style='width:9.09%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:42.09%;background:#2E7D32;'></td><td style='width:6.31%;background:#1565C0;'></td><td style='width:1.40%;background:#EF6C00;'></td><td style='width:5.26%;background:#AD1457;'></td><td style='width:44.94%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Sodium</td><td class='right'>0.61 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Potassium</td><td class='right'>1.4 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Oligo-éléments</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Cuivre</td><td class='right'>3.0 mg/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Zinc</td><td class='right'>24 mg/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:75.05%;background:#4CAF50;'></td><td style='width:24.95%;background:#2196F3;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Vitamines</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Vitamine A</td><td class='right'>1817 UI/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Acides gras</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Oméga 3</td><td class='right'>0.81 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Oméga 6</td><td class='right'>4.0 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Acides aminés</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Arginine</td><td class='right'>0.47 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:81.84%;background:#2E7D32;'></td><td style='width:3.68%;background:#1565C0;'></td><td style='width:0.27%;background:#EF6C00;'></td><td style='width:5.11%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                <h3>Analyses et ratios</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Rapport K/Na</td><td class='right'>2.33</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:90.91%;background:#222222;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Rapport Ca/P</td><td class='right'>1.33</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:90.91%;background:#222222;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Rapport O6/O3</td><td class='right'>5.00</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:90.91%;background:#222222;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Rapport Zn/Cu</td><td class='right'>8.00</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:90.91%;background:#222222;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Rapport protéines/phosphore non osseux</td><td class='right'>0.00</td><td>—</td></tr>
+<tr><td>Rapport protéines/phosphore</td><td class='right'>27.78</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:90.91%;background:#222222;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+<tr><td>Fourrage (% MS)</td><td class='right'>0.00</td><td>—</td></tr>
+                    </tbody>
+                </table>
+                <h3>Autres nutriments</h3>
+                <table class='nutrient-table'>
+                    <colgroup>
+                        <col class='col-nom'/><col class='col-valeur'/><col class='col-repere'/>
+                    </colgroup>
+                    <thead><tr><th>Nutriment</th><th>Valeur</th><th>Repère</th></tr></thead>
+                    <tbody>
+                        <tr><td>Taurine</td><td class='right'>0.20 g/1000 kcal</td><td><table class='bullet-graph'>
+    <tbody>
+        <tr class='bullet-graph-zone'><td style='width:100.00%;background:#4CAF50;'></td></tr>
+    </tbody>
+</table>
+<table class='bullet-graph' style='margin-top:1px;'>
+    <tbody>
+        <tr class='bullet-graph-apport'><td style='width:69.48%;background:#2E7D32;'></td><td style='width:10.42%;background:#1565C0;'></td><td style='width:2.32%;background:#EF6C00;'></td><td style='width:8.69%;background:#AD1457;'></td><td style='width:9.09%;background:transparent;'></td></tr>
+    </tbody>
+</table></td></tr>
+                    </tbody>
+                </table>
+                                            <h3>Composition</h3>
+                <table><tbody><tr><td>Humidité</td><td class='right'>8.4 %</td></tr>
+<tr><td>Protéines</td><td class='right'>26.3 %</td></tr>
+<tr><td>Lipides</td><td class='right'>12.6 %</td></tr>
+<tr><td>ENA</td><td class='right'>42.1 %</td></tr>
+<tr><td>Cendres</td><td class='right'>7.4 %</td></tr>
+<tr><td>Cellulose brute</td><td class='right'>3.2 %</td></tr></tbody></table>
+                            <h3>Origine de l&#39;énergie</h3>
+                <table><tbody><tr><td>Protéines</td><td class='right'>27.2 %</td></tr>
+<tr><td>Lipides</td><td class='right'>29.3 %</td></tr>
+<tr><td>ENA</td><td class='right'>43.5 %</td></tr></tbody></table>
+                            <h2>Teneurs de la ration</h2>
+                            <h3>Pour 100 g de ration</h3>
+                <table><tbody><tr><td>Humidité</td><td class='right'>5.02 g</td></tr>
+<tr><td>Protéines</td><td class='right'>15.70 g</td></tr>
+<tr><td>Lipides</td><td class='right'>7.54 g</td></tr>
+<tr><td>ENA</td><td class='right'>25.12 g</td></tr>
+<tr><td>Cellulose brute</td><td class='right'>1.88 g</td></tr>
+<tr><td>Cendres</td><td class='right'>4.40 g</td></tr>
+<tr><td>Énergie</td><td class='right'>219.80 kcal</td></tr>
+<tr><td>Matière sèche</td><td class='right'>94.98 g</td></tr>
+<tr><td>Calcium</td><td class='right'>0.75 g</td></tr>
+<tr><td>Phosphore</td><td class='right'>0.57 g</td></tr>
+<tr><td>Sodium</td><td class='right'>0.19 g</td></tr>
+<tr><td>Potassium</td><td class='right'>0.44 g</td></tr>
+<tr><td>Cuivre</td><td class='right'>0.94 mg</td></tr>
+<tr><td>Zinc</td><td class='right'>7.54 mg</td></tr>
+<tr><td>Vitamine A</td><td class='right'>565.20 UI</td></tr>
+<tr><td>Oméga 3</td><td class='right'>0.25 g</td></tr>
+<tr><td>Oméga 6</td><td class='right'>1.26 g</td></tr>
+<tr><td>Rapport K/Na</td><td class='right'>2.33 </td></tr>
+<tr><td>Rapport Ca/P</td><td class='right'>1.33 </td></tr>
+<tr><td>Rapport O6/O3</td><td class='right'>5.00 </td></tr>
+<tr><td>Rapport Zn/Cu</td><td class='right'>8.00 </td></tr>
+<tr><td>Rapport protéines/phosphore non osseux</td><td class='right'>0.00 </td></tr>
+<tr><td>Rapport protéines/phosphore</td><td class='right'>27.78 </td></tr>
+<tr><td>Fourrage (% MS)</td><td class='right'>0.00 </td></tr>
+<tr><td>Arginine</td><td class='right'>0.15 g</td></tr>
+<tr><td>Taurine</td><td class='right'>0.06 g</td></tr></tbody></table>
+                <h3>Pour 100 g de matière sèche</h3>
+                <table><tbody><tr><td>Humidité</td><td class='right'>5.29 g</td></tr>
+<tr><td>Protéines</td><td class='right'>16.53 g</td></tr>
+<tr><td>Lipides</td><td class='right'>7.93 g</td></tr>
+<tr><td>ENA</td><td class='right'>26.45 g</td></tr>
+<tr><td>Cellulose brute</td><td class='right'>1.98 g</td></tr>
+<tr><td>Cendres</td><td class='right'>4.63 g</td></tr>
+<tr><td>Énergie</td><td class='right'>231.43 kcal</td></tr>
+<tr><td>Matière sèche</td><td class='right'>100.00 g</td></tr>
+<tr><td>Calcium</td><td class='right'>0.79 g</td></tr>
+<tr><td>Phosphore</td><td class='right'>0.60 g</td></tr>
+<tr><td>Sodium</td><td class='right'>0.20 g</td></tr>
+<tr><td>Potassium</td><td class='right'>0.46 g</td></tr>
+<tr><td>Cuivre</td><td class='right'>0.99 mg</td></tr>
+<tr><td>Zinc</td><td class='right'>7.93 mg</td></tr>
+<tr><td>Vitamine A</td><td class='right'>595.10 UI</td></tr>
+<tr><td>Oméga 3</td><td class='right'>0.26 g</td></tr>
+<tr><td>Oméga 6</td><td class='right'>1.32 g</td></tr>
+<tr><td>Rapport K/Na</td><td class='right'>2.33 </td></tr>
+<tr><td>Rapport Ca/P</td><td class='right'>1.33 </td></tr>
+<tr><td>Rapport O6/O3</td><td class='right'>5.00 </td></tr>
+<tr><td>Rapport Zn/Cu</td><td class='right'>8.00 </td></tr>
+<tr><td>Rapport protéines/phosphore non osseux</td><td class='right'>0.00 </td></tr>
+<tr><td>Rapport protéines/phosphore</td><td class='right'>27.78 </td></tr>
+<tr><td>Fourrage (% MS)</td><td class='right'>0.00 </td></tr>
+<tr><td>Arginine</td><td class='right'>0.15 g</td></tr>
+<tr><td>Taurine</td><td class='right'>0.07 g</td></tr></tbody></table>
+                <h3>Pour 1000 kcal</h3>
+                <table><tbody><tr><td>Humidité</td><td class='right'>22.86 g</td></tr>
+<tr><td>Protéines</td><td class='right'>71.43 g</td></tr>
+<tr><td>Lipides</td><td class='right'>34.29 g</td></tr>
+<tr><td>ENA</td><td class='right'>114.29 g</td></tr>
+<tr><td>Cellulose brute</td><td class='right'>8.57 g</td></tr>
+<tr><td>Cendres</td><td class='right'>20.00 g</td></tr>
+<tr><td>Énergie</td><td class='right'>1000.00 kcal</td></tr>
+<tr><td>Matière sèche</td><td class='right'>432.10 g</td></tr>
+<tr><td>Calcium</td><td class='right'>3.43 g</td></tr>
+<tr><td>Phosphore</td><td class='right'>2.57 g</td></tr>
+<tr><td>Sodium</td><td class='right'>0.86 g</td></tr>
+<tr><td>Potassium</td><td class='right'>2.00 g</td></tr>
+<tr><td>Cuivre</td><td class='right'>4.29 mg</td></tr>
+<tr><td>Zinc</td><td class='right'>34.29 mg</td></tr>
+<tr><td>Vitamine A</td><td class='right'>2571.43 UI</td></tr>
+<tr><td>Oméga 3</td><td class='right'>1.14 g</td></tr>
+<tr><td>Oméga 6</td><td class='right'>5.71 g</td></tr>
+<tr><td>Rapport K/Na</td><td class='right'>2.33 </td></tr>
+<tr><td>Rapport Ca/P</td><td class='right'>1.33 </td></tr>
+<tr><td>Rapport O6/O3</td><td class='right'>5.00 </td></tr>
+<tr><td>Rapport Zn/Cu</td><td class='right'>8.00 </td></tr>
+<tr><td>Rapport protéines/phosphore non osseux</td><td class='right'>0.00 </td></tr>
+<tr><td>Rapport protéines/phosphore</td><td class='right'>27.78 </td></tr>
+<tr><td>Fourrage (% MS)</td><td class='right'>0.00 </td></tr>
+<tr><td>Arginine</td><td class='right'>0.67 g</td></tr>
+<tr><td>Taurine</td><td class='right'>0.29 g</td></tr></tbody></table>
+            </div><div class='section'>
+    <h2>Notes</h2>
+    <div class='small'>À revoir<br/>dans 3 mois</div>
+</div>            <div class='custom-sections'>
+                            <div class='html-section' data-section-id='s&#39;1' data-category='CONSEILS'>
+                <div class='section-content'>
+                    <p><span style='font-size: 14pt; color: #FF0000'><span style='color: #FF0000'><del><u><em><strong>Deux<br/>lignes &amp; plus</strong></em></u></del></span></span></p>
+<p><span style='font-size: 9pt'>Taille seule</span></p>
+<p>Couleur refusée</p>
+<h6>Titre</h6>
+<ul><li>un</li>
+<li>deux</li></ul>
+<ol><li>un</li></ol>
+            <table>
+                <thead><tr><th>A</th><th>B</th></tr></thead>
+                <tbody><tr><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>&lt;4&gt;</td></tr></tbody>
+            </table>
+<p style="color: red; position: fixed">Brut</p>
+                </div>
+            </div>
+            </div></body>
+</html>

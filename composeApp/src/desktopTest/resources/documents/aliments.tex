@@ -1,0 +1,112 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{float}
+
+\title{Aliments \{A\}}
+\author{}
+\date{Sous-titre}
+
+\begin{document}
+\maketitle
+
+\section*{Graphiques}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{images/a.jpg}
+  \caption*{Densité\_1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{images/b.jpg}
+  \caption*{Part de 50 \%}
+\end{figure}
+
+\section*{Aliments et rations}
+\begin{longtable}{@{}rp{0.55\linewidth}p{0.3\linewidth}@{}}
+\toprule
+N° & Aliment & Marque ou type \\
+\midrule
+\endhead
+1 & Riz | cuit & Marque\_A \\
+$\Sigma$ & Somme &  \\
+\bottomrule
+\end{longtable}
+
+\section*{Heatmap}
+Note à 5 \%
+
+{\small
+\begin{longtable}{@{}p{0.28\linewidth}rrrrrrrr@{}}
+\toprule
+Aliment & C0 & C1 & C2 & C3 & C4 & C5 & C6 & C7 \\
+\midrule
+\endhead
+v0 & v1 & v2 & v3 & v4 & v5 & v6 & v7 & v8 \\
+Riz & -- &  &  &  &  &  &  &  \\
+\bottomrule
+\end{longtable}
+}
+
+{\small
+\begin{longtable}{@{}p{0.28\linewidth}r@{}}
+\toprule
+Aliment & C8 \\
+\midrule
+\endhead
+v0 & v9 \\
+Riz &  \\
+\bottomrule
+\end{longtable}
+}
+
+\section*{Sans note}
+{\small
+\begin{longtable}{@{}p{0.28\linewidth}@{}}
+\toprule
+Seule \\
+\midrule
+\endhead
+x \\
+\bottomrule
+\end{longtable}
+}
+
+\section*{Statistiques}
+{\small
+\begin{longtable}{@{}p{0.2\linewidth}lrrrrrrrr@{}}
+\toprule
+Mesure & Groupe & n & Moyenne & Écart-type & Minimum & Q1 & Médiane & Q3 & Maximum \\
+\midrule
+\endhead
+Densité & A \& a & 5 & 98,8 & 45,6 & 0,50 & 1,23 & 12,3 & 123 & 1500 \\
+Densité & B & --- & --- & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{longtable}
+}
+
+\section*{Aliments --- A \& a}
+\begin{longtable}{@{}p{0.6\linewidth}p{0.35\linewidth}@{}}
+\toprule
+Aliment & Marque \\
+\midrule
+Riz & M|1 \\
+\bottomrule
+\end{longtable}
+
+\section*{Aliments --- B}
+\begin{longtable}{@{}p{0.6\linewidth}p{0.35\linewidth}@{}}
+\toprule
+Aliment & Marque \\
+\midrule
+\bottomrule
+\end{longtable}
+
+\end{document}
