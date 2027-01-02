@@ -173,14 +173,13 @@ fun preparerCasRecu(
         CopieRemise(id = casId, studentUserId = "", attempt = numeroDansLeCas(lecture, lecteur), copy = contenu),
         "", "", alimentsConnus, referencesConnues
     )
-    val texte = prete.json ?: return prete
-    val envelope = jsonEchange.decodeFromString(ApiEnvelope.serializer(), texte)
+    val envelope = prete.enveloppe ?: return prete
     val titre = titreDuCas.ouNullSiVide().takeIf { !lecture }
     val animaux = envelope.animals.map { animal ->
         val nom = titre.takeIf { animal.name == NOM_ANIMAL_ANONYME } ?: animal.name
         animal.sansRattachementExamen().copy(name = nom)
     }
-    return prete.copy(json = jsonEchange.encodeToString(ApiEnvelope.serializer(), envelope.copy(animals = animaux)))
+    return prete.copy(enveloppe = envelope.copy(animals = animaux))
 }
 
 /**

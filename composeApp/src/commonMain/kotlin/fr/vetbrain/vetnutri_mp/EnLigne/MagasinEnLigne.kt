@@ -119,6 +119,20 @@ class MagasinEnLigne(val transport: TransportEspace) {
     /** Change à chaque modification des données en mémoire. */
     val version: StateFlow<Long> = _version.asStateFlow()
 
+    /** Tables touchées depuis la dernière [version] publiée. */
+    private val modifiees = HashSet<String>()
+    private val versionsDesTables = HashMap<String, Long>()
+
+    /** [version] où [table] a changé pour la dernière fois : un envoi n'en touche souvent que quelques-unes. */
+    fun versionDe(table: String): Long = versionsDesTables[table] ?: 0L
+
+    private fun publier() {
+        val suivante = _version.value + 1
+        modifiees.forEach { versionsDesTables[it] = suivante }
+        modifiees.clear()
+        _version.value = suivante
+    }
+
     /** Lit tout l'espace [espaceId] à la place de celui en mémoire. */
     suspend fun charger(espaceId: String) = verrou.withLock {
         effacer()
@@ -126,7 +140,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
         autrePosteActif = null
         recevoirDepuis(espaceId, 0L)
         lireGroupe(espaceId)
-        _version.value++
+        publier()
     }
 
     /** Fiches de groupe : une panne n'empêche pas d'ouvrir l'espace (elles restent celles déjà lues). */
@@ -139,9 +153,11 @@ class MagasinEnLigne(val transport: TransportEspace) {
             return
         }
         if (reponse.unchanged) return
+        modifiees += groupe.keys
         groupe.clear()
         for (c in reponse.changes) {
             if (c.deleted || !TablesSynchronisees.estSynchronisee(c.table)) continue
+            modifiees += c.table
             groupe.getOrPut(c.table) { LinkedHashMap() }[CleSync.deLigne(c.table, c.row)] =
                     LigneEnLigne(c.row, c.rowVersion, c.server)
         }
@@ -160,10 +176,11 @@ class MagasinEnLigne(val transport: TransportEspace) {
     suspend fun vider() = verrou.withLock {
         effacer()
         espace = null
-        _version.value++
+        publier()
     }
 
     private fun effacer() {
+        modifiees += tables.keys + groupe.keys
         tables.clear()
         groupe.clear()
         empreinteGroupe = null
@@ -194,7 +211,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
         if (serveur == null || serveur.groups != empreinteGroupe) lireGroupe(id)
         val cataloguePublie = apresRafraichissement?.invoke(serveur) == true
         val nouveau = recues || empreinte != empreinteGroupe || cataloguePublie
-        if (nouveau || toujoursSignaler) _version.value++
+        if (nouveau || toujoursSignaler) publier()
         nouveau
     }
 
@@ -257,7 +274,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
             if (aRelire) {
                 recevoirDepuis(id, revision)
                 aRelire = false
-                _version.value++
+                publier()
             }
             val changements = modifications.map { m -> ChangementEnvoye(m.table, m.row, m.versionDeBase, m.supprimer) }
             val reponse = try {
@@ -266,7 +283,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
                 val perimee = e.code == ApiException.REVISION_PERIMEE || e.code == ApiException.REVISION_INCONNUE
                 if (revisionDeBase == null || !perimee) throw e
                 recevoirDepuis(id, revision)
-                _version.value++
+                publier()
                 throw ConflitEnLigneException(translate("web.enregistrement.conflit"))
             } catch (e: ReseauException) {
                 // Réponse perdue : l'envoi a pu être appliqué. Un nouvel essai renvoie les mêmes
@@ -276,7 +293,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
             }
             val refus = reponse.results.filter { it.status != STATUT_APPLIQUE }
             recevoirDepuis(id, revision)
-            _version.value++
+            publier()
             if (refus.isNotEmpty()) {
                 // Envoi tout ou rien : les modifications annulées avec le lot (`not_applied`) ne
                 // sont pas la cause du refus.
@@ -311,6 +328,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
             } catch (e: ApiException) {
                 if (e.code != ApiException.REVISION_INCONNUE || curseur == 0L) throw e
                 // Le serveur ne connaît pas cette révision (restauration) : tout relire.
+                modifiees += tables.keys
                 tables.clear()
                 supprimees.clear()
                 anciennes.clear()
@@ -329,6 +347,7 @@ class MagasinEnLigne(val transport: TransportEspace) {
 
     private fun appliquer(c: ChangementRecu) {
         if (!TablesSynchronisees.estSynchronisee(c.table)) return
+        modifiees += c.table
         val cle = CleSync.deLigne(c.table, c.row)
         val table = tables.getOrPut(c.table) { LinkedHashMap() }
         val patient = c.table in TablesSynchronisees.fichesPatients
