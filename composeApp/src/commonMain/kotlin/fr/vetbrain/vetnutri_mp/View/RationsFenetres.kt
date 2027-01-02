@@ -41,6 +41,7 @@ import fr.vetbrain.vetnutri_mp.View.AnalNut.MultiNutrientAdjustmentView
 import fr.vetbrain.vetnutri_mp.View.AnalNut.NutrientDetailDialog
 import fr.vetbrain.vetnutri_mp.View.Components.RecipeDialog
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.lancerEcriture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -113,9 +114,7 @@ internal fun FenetreOuverte(
                     showSnackbar(translate(RationKeys.UPDATED, ration.name))
                 } else etat.consultation?.let { consultation ->
                     val creee = ration.copy(idConsult = consultation.uuid)
-                    viewModel.updateConsultation(
-                        consultation.copy(rations = (consultation.rations + creee).toMutableList())
-                    )
+                    viewModel.addRationToConsultation(creee)
                     viewModel.selectRation(creee)
                     showSnackbar(translate(RationKeys.CREATED, creee.name))
                 }
@@ -304,7 +303,7 @@ internal fun AjoutAlimentALaRation(
         viewModel = viewModel,
         ration = ration,
         onNavigateBack = navigation::fermer,
-        onAddAliment = { aliment, quantite -> scope.launch { ajouter(aliment, quantite) } },
+        onAddAliment = { aliment, quantite -> scope.lancerEcriture { ajouter(aliment, quantite) } },
         besoinEnergetiqueTotal = etat.bilan.besoinTotal,
         modifier = modifier
     )

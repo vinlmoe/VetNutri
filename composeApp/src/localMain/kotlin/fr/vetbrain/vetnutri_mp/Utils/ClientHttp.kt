@@ -21,11 +21,9 @@ internal val lecturesPonctuelles: HttpClientConfig<*>.() -> Unit = {
     }
 }
 
-/** Lectures ponctuelles des applications installées : notice d'un DOI, descripteur de mise à jour. */
+/** Lectures ponctuelles des applications installées : notice d'un DOI, version annoncée par le site. */
 actual object PlatformHttpClient {
     private val client by lazy { clientHttp(lecturesPonctuelles) }
-
-    actual suspend fun fetchXml(url: String): String = client.lireTexte(url, "VetNutriMP-UpdateChecker")
 
     actual suspend fun fetchJson(url: String): String = client.lireTexte(url, "VetNutriMP/1.0")
 }

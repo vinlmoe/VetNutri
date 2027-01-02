@@ -34,11 +34,14 @@ import fr.vetbrain.vetnutri_mp.Utils.effacerAncreDeLaPage
 import fr.vetbrain.vetnutri_mp.Utils.formulaireConnexionDeLaPage
 import fr.vetbrain.vetnutri_mp.Utils.garderCodeDansLAdresse
 import fr.vetbrain.vetnutri_mp.Utils.garderLaFrappeRapide
+import fr.vetbrain.vetnutri_mp.Utils.garderLeClavierTactile
 import fr.vetbrain.vetnutri_mp.Utils.langueDuNavigateur
 import fr.vetbrain.vetnutri_mp.Utils.masquerAttente
 import fr.vetbrain.vetnutri_mp.Utils.noterErreursDejaSignalees
 import fr.vetbrain.vetnutri_mp.Utils.origineDuSite
+import fr.vetbrain.vetnutri_mp.Utils.oublierLesTouchersPerdus
 import fr.vetbrain.vetnutri_mp.Utils.quitterAccesPublic
+import fr.vetbrain.vetnutri_mp.Utils.recadrerApresLeClavier
 import fr.vetbrain.vetnutri_mp.Utils.rechargerSiLAccesPublicChange
 import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
 import fr.vetbrain.vetnutri_mp.Utils.retirerCadreImpression
@@ -93,6 +96,9 @@ private const val POLICE_DE_SECOURS = "polices/Roboto-Regular.ttf"
 fun main() {
     corrigerSelectionDesChamps()
     garderLaFrappeRapide()
+    oublierLesTouchersPerdus()
+    garderLeClavierTactile()
+    recadrerApresLeClavier()
     noterErreursDejaSignalees()
     confirmerFermeture { AvertissementFermeture.actif }
     MainScope().launch {
