@@ -30,6 +30,18 @@
 >
 > L’espèce est déterminante : elle filtre les référentiels et les courbes de croissance proposés. Le sexe et la date de naissance servent aux courbes de croissance et au calcul de l’âge : sans date de naissance, ces courbes ne peuvent pas être utilisées. Pour un groupe d’animaux, choisissez plutôt **Troupeau** ([Un troupeau](Cas-particuliers.md#un-troupeau)).
 
+> **Attention**
+>
+> Toutes les espèces ne sont pas au même point. Un avertissement s’affiche sous l’espèce choisie et sur la fiche de l’animal.
+>
+> - **Prises en charge** : chien et chat, sans mention.
+> - **En test** : cheval et lapin. Besoins et calculs sont en place mais encore en vérification ; contrôlez les résultats avant de prescrire.
+> - **Expérimentales** : toutes les autres. Besoins, équations ou aliments sont absents ou incomplets.
+
+![L’état de chaque espèce suit son nom dans la liste.](images/52_especes_etat.png)
+
+*L’état de chaque espèce suit son nom dans la liste.*
+
 ## Étape 2 — Ouvrir la fiche de l’animal
 
 > **Objectif :** repérer les onglets de travail.
