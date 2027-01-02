@@ -29,10 +29,10 @@ import fr.vetbrain.vetnutri_mp.Data.noteAutomatique
 import fr.vetbrain.vetnutri_mp.Data.notesAPublier
 import fr.vetbrain.vetnutri_mp.Data.pointsBareme
 import fr.vetbrain.vetnutri_mp.Data.preparerCopieJson
-import fr.vetbrain.vetnutri_mp.Data.preparerCopieRemise
 import fr.vetbrain.vetnutri_mp.Data.remiseDeLAnimal
 import fr.vetbrain.vetnutri_mp.Data.statistiquesNotes
 import fr.vetbrain.vetnutri_mp.Data.tentativeDeLAnimal
+import fr.vetbrain.vetnutri_mp.Examens.CopieRemise
 import fr.vetbrain.vetnutri_mp.Examens.ExamenEnLigne
 import fr.vetbrain.vetnutri_mp.Examens.ReponsesRendues
 import fr.vetbrain.vetnutri_mp.Examens.ServiceExamens
@@ -43,6 +43,7 @@ import fr.vetbrain.vetnutri_mp.Repository.ExamGradingRepository
 import fr.vetbrain.vetnutri_mp.Repository.ExportImportRepository
 import fr.vetbrain.vetnutri_mp.Repository.FichesRecues
 import fr.vetbrain.vetnutri_mp.Repository.FoodRepository
+import fr.vetbrain.vetnutri_mp.Repository.ImportCopiesRemises
 import fr.vetbrain.vetnutri_mp.Repository.ReferenceEvRepositoryInterface
 import fr.vetbrain.vetnutri_mp.Service.FileService
 import fr.vetbrain.vetnutri_mp.Service.createJsonShareService
@@ -736,12 +737,14 @@ class ExamGradingViewModel(
         importer("notation.enLigne.erreur") {
             val copies = service.copiesRemises(trouve.ecoleId, trouve.examen.id, avecCopies = true)
             journaliser(translate("notation.enLigne.copiesRecues", copies.size.toString()))
-            val animauxParId = animalRepository?.getAllAnimals().orEmpty().associateBy { it.uuid }
-            val animauxParRemise = animauxParId.values.groupBy { remiseDeLAnimal(it.uuid) }
+            val animauxParRemise = animalRepository?.getAllAnimals().orEmpty().groupBy { remiseDeLAnimal(it.uuid) }
+            fun dejaChargee(copie: CopieRemise): AnimalEv? =
+                animauxParRemise[copie.id]?.firstOrNull { tentativeDeLAnimal(it.uuid) == copie.attempt }
             var dejaChargees = 0
             val exercice = exerciceDeLExamen(trouve, exerciseId)
+            val importation = ImportCopiesRemises(fichesRecues, copies, examId, exercice) { dejaChargee(it) != null }
             val reponsesParExercice = mutableMapOf<String, MutableMap<String, ReponsesRendues>>()
-            val session = importerUneAUne(
+            val session = fichesRecues.enSerie { importerUneAUne(
                 copies,
                 ExamCopyImportSession(
                     examId = examId, exerciseId = exerciseId, importedAtEpochMs = 0,
@@ -755,24 +758,19 @@ class ExamGradingViewModel(
                 },
                 nom = { identifiantEtudiant(it) }
             ) { copie, entree ->
-                val (alimentsConnus, referencesConnues) = fichesRecues.dejaConnues(copie.copy)
                 val exerciceDeLaCopie = exerciceDuCas(exercice, copie.caseNumber)
-                val prete = preparerCopieRemise(copie, examId, exerciceDeLaCopie, alimentsConnus, referencesConnues)
-                prete.erreur?.let { error(it) }
-                if (prete.animalId in animauxParId) dejaChargees++
-                else {
-                    fichesRecues.importer(prete)
+                val animalId = dejaChargee(copie)?.uuid?.also { dejaChargees++ } ?: importation.importer(copie).also {
                     // Remise précédente du même étudiant : retirée une fois la nouvelle importée
                     animauxParRemise[copie.id].orEmpty().forEach { animalRepository?.deleteAnimal(it) }
                 }
                 val reponsesDeLExercice = reponsesParExercice.getOrPut(exerciceDeLaCopie) { mutableMapOf() }
-                if (copie.answers != null && prete.animalId != null)
-                    reponsesDeLExercice[prete.animalId] = copie.answers
+                if (copie.answers != null && animalId != null)
+                    reponsesDeLExercice[animalId] = copie.answers
                 journaliser(
                     translate("notation.enLigne.copieChargee", identifiantEtudiant(copie), copie.attempt.toString())
                 )
                 entree
-            }
+            } }
             _message.value = translate(
                 "notation.enLigne.chargementTermine",
                 session.successCount.toString(), session.errorCount.toString(), dejaChargees.toString()

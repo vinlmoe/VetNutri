@@ -136,7 +136,7 @@ class BaseEnLigne(val magasin: MagasinEnLigne, val catalogue: CatalogueEnLigne) 
     private val indexVersions = HashMap<String, IndexVersions>()
 
     private fun lignesParParent(table: String, colonne: String): Map<String, List<Pair<String, LigneEnLigne>>> {
-        val v = magasin.version.value
+        val v = magasin.versionDe(table)
         indexVersions[table]?.takeIf { it.version == v }?.let { return it.parParent }
         val index = HashMap<String, MutableList<Pair<String, LigneEnLigne>>>()
         for (l in magasin.lignesAvecVersion(table)) {
@@ -153,12 +153,12 @@ class BaseEnLigne(val magasin: MagasinEnLigne, val catalogue: CatalogueEnLigne) 
 
     private suspend fun ecritureCourante(): EcritureEnLigne? = coroutineContext[EcritureEnLigne]
 
-    /** Lignes de l'espace décodées (cache relu à chaque changement du magasin). */
+    /** Lignes de l'espace décodées (cache relu quand la table a changé). */
     @Suppress("UNCHECKED_CAST")
     private fun <E : Any> espace(codec: CodecLigne<E>): Map<String, E> = cache(codec).lignes as Map<String, E>
 
     private fun cache(codec: CodecLigne<*>): Cache {
-        val v = magasin.version.value
+        val v = magasin.versionDe(codec.table)
         caches[codec.table]?.takeIf { it.version == v }?.let { return it }
         val lignes = LinkedHashMap<String, Any>()
         val parents = HashMap<String, String?>()

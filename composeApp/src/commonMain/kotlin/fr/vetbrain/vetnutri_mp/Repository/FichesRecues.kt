@@ -1,7 +1,9 @@
 package fr.vetbrain.vetnutri_mp.Repository
 
+import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
 import fr.vetbrain.vetnutri_mp.Data.CopieRemisePreparee
-import fr.vetbrain.vetnutri_mp.Data.fichesCiteesParCopie
+import fr.vetbrain.vetnutri_mp.Data.fichesCitees
+import fr.vetbrain.vetnutri_mp.Data.lireEnveloppe
 import fr.vetbrain.vetnutri_mp.Data.preparerCasRecu
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
@@ -26,12 +28,25 @@ internal class FichesRecues(
     private val deLecture = mutableMapOf<String, FicheDeLecture>()
     private val verrou = Mutex()
 
-    /** Parmi les fiches que cite [contenu], celles que le compte a déjà : aliments, puis référentiels. */
-    suspend fun dejaConnues(contenu: String?): Pair<Set<String>, Set<String>> {
-        val (cites, referentielsCites) = fichesCiteesParCopie(contenu)
-        // Une seule lecture pour tous les aliments (en ligne : un appel, pas un par aliment)
-        val alimentsConnus = aliments?.getFoodsByUuids(cites.toList())?.keys.orEmpty()
-        return alimentsConnus to referentielsCites.filter { referentiels?.getReferenceEvById(it) != null }.toSet()
+    /** Fiches que le compte a déjà, cherchées une seule fois pour toutes les fiches reçues qui les citent. */
+    inner class Connues {
+        private val alimentsVus = HashMap<String, Boolean>()
+        private val referentielsVus = HashMap<String, Boolean>()
+
+        /** Parmi les fiches données avec [recue], celles que le compte a : aliments, puis référentiels. */
+        suspend fun parmi(recue: ApiEnvelope?): Pair<Set<String>, Set<String>> {
+            val (cites, referentielsCites) = fichesCitees(recue)
+            val nouveaux = cites.filter { it !in alimentsVus }
+            if (nouveaux.isNotEmpty()) {
+                // Une seule lecture pour tous les aliments (en ligne : un appel, pas un par aliment)
+                val connus = aliments?.getFoodsByUuids(nouveaux)?.keys.orEmpty()
+                nouveaux.forEach { alimentsVus[it] = it in connus }
+            }
+            for (id in referentielsCites) if (id !in referentielsVus)
+                referentielsVus[id] = referentiels?.getReferenceEvById(id) != null
+            return cites.filter { alimentsVus[it] == true }.toSet() to
+                referentielsCites.filter { referentielsVus[it] == true }.toSet()
+        }
     }
 
     private suspend fun retirerAnimal(id: String): Boolean {
@@ -46,11 +61,43 @@ internal class FichesRecues(
      */
     suspend fun importer(prete: CopieRemisePreparee) {
         try {
-            exportImport.importAll(checkNotNull(prete.json)).requireComplete()
+            exportImport.importAll(checkNotNull(prete.enveloppe)).requireComplete()
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             sansEchec("Fiche partielle non retirée") { prete.animalId?.let { retirerAnimal(it) } }
             throw e
+        }
+    }
+
+    /**
+     * Importe plusieurs fiches, d'identifiants tous différents, en un seul enregistrement. Lève une erreur si l'une
+     * d'elles échoue, sans laisser d'animal importé.
+     */
+    suspend fun importerEnsemble(pretes: List<CopieRemisePreparee>) {
+        val fiches = pretes.map { checkNotNull(it.enveloppe) }
+        val ensemble = fiches.first().copy(
+            animals = fiches.flatMap { it.animals },
+            foods = fiches.flatMap { it.foods },
+            equations = fiches.flatMap { it.equations },
+            references = fiches.flatMap { it.references },
+            customNutrients = fiches.flatMap { it.customNutrients }.distinct()
+        )
+        try {
+            exportImport.groupe.grouper { exportImport.importAll(ensemble).requireComplete() }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            sansEchec("Fiches partielles non retirées") { ensemble.animals.forEach { retirerAnimal(it.uuid) } }
+            throw e
+        }
+    }
+
+    /** Pendant [bloc], la liste des aliments proposés n'est pas relue à chaque fiche importée : elle l'est à la fin. */
+    suspend fun <T> enSerie(bloc: suspend () -> T): T {
+        aliments?.beginBatch()
+        try {
+            return bloc()
+        } finally {
+            aliments?.endBatch()
         }
     }
 
@@ -76,7 +123,7 @@ internal class FichesRecues(
         lecteur: String?,
         deplacement: Boolean
     ): String? = verrou.withLock {
-        val (alimentsConnus, referentielsConnus) = dejaConnues(contenu)
+        val (alimentsConnus, referentielsConnus) = Connues().parmi(lireEnveloppe(contenu, ORIGINE))
         val prete = preparerCasRecu(casId, contenu, alimentsConnus, referentielsConnus, lecture, titre, lecteur)
         prete.erreur?.let { error(it) }
         val animalId = prete.animalId
@@ -86,7 +133,7 @@ internal class FichesRecues(
                 retirerFicheDeLecture(casId, animalId)
                 importer(prete)
             }
-            val (importes, referentielsImportes) = fichesCiteesParCopie(prete.json)
+            val (importes, referentielsImportes) = fichesCitees(prete.enveloppe)
             deLecture[casId] = FicheDeLecture(animalId.orEmpty(), importes, referentielsImportes)
         } else if (animalId?.let { animaux?.getAnimalById(it) } == null) {
             exportImport.groupe.grouper { importer(prete) }

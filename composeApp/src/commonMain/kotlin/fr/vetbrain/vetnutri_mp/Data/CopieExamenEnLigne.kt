@@ -77,8 +77,12 @@ fun preparerCopieARendre(
     return jsonEchange.encodeToString(ApiEnvelope.serializer(), envelope.copy(animals = listOf(rendu)))
 }
 
-/** Copie remise prête à importer : JSON, identifiant de l'animal importé, ou erreur de lecture. */
-data class CopieRemisePreparee(val json: String? = null, val animalId: String? = null, val erreur: String? = null)
+/** Copie remise prête à importer : contenu, identifiant de l'animal importé, ou erreur de lecture. */
+data class CopieRemisePreparee(
+    val enveloppe: ApiEnvelope? = null, val animalId: String? = null, val erreur: String? = null
+) {
+    val json: String? by lazy { enveloppe?.let { jsonEchange.encodeToString(ApiEnvelope.serializer(), it) } }
+}
 
 /**
  * Identifiant de l'étudiant d'une copie remise (examStudentId de l'animal importé, identifiant de
@@ -125,10 +129,12 @@ fun preparerCopieRemise(
     examCode: String,
     exerciseCode: String,
     alimentsConnus: Set<String>,
-    referencesConnues: Set<String>
+    referencesConnues: Set<String>,
+    /** La copie, si elle a déjà été lue. */
+    lue: ApiEnvelope? = null
 ): CopieRemisePreparee {
     val texte = copie.copy ?: return CopieRemisePreparee(erreur = translate("copie.absente"))
-    val envelope = lireEnveloppe(texte, "CopieExamenEnLigne")
+    val envelope = lue ?: lireEnveloppe(texte, "CopieExamenEnLigne")
         ?: return CopieRemisePreparee(erreur = translate("copie.illisible"))
     val animal = envelope.animals.singleOrNull()
         ?: return CopieRemisePreparee(erreur = translate("copie.unSeulAnimal"))
@@ -204,16 +210,14 @@ fun preparerCopieRemise(
         consultationKeywords = emptyList()
     )
     return CopieRemisePreparee(
-        json = jsonEchange.encodeToString(ApiEnvelope.serializer(), importee),
+        enveloppe = importee,
         animalId = animalImporte.uuid
     )
 }
 
-/** Aliments puis référentiels cités par une copie (pour savoir lesquels l'enseignant connaît déjà). */
-fun fichesCiteesParCopie(texte: String?): Pair<Set<String>, Set<String>> {
-    val envelope = texte?.let { lireEnveloppe(it, "CopieExamenEnLigne") }
-    return envelope?.foods.orEmpty().map { it.uuid }.toSet() to envelope?.references.orEmpty().map { it.uuid }.toSet()
-}
+/** Aliments puis référentiels donnés avec une copie (pour savoir lesquels l'enseignant connaît déjà). */
+internal fun fichesCitees(copie: ApiEnvelope?): Pair<Set<String>, Set<String>> =
+    copie?.foods.orEmpty().map { it.uuid }.toSet() to copie?.references.orEmpty().map { it.uuid }.toSet()
 
 /** Longueur d'un libellé acceptée par le serveur. */
 private const val LIBELLE_PUBLIE_MAX = 200
