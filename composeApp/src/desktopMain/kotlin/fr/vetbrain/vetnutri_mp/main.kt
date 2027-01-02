@@ -228,9 +228,13 @@ actual suspend fun openJsonFilesContent(): List<FichierJson>? {
     }
 }
 
-actual suspend fun openImageFileBase64(): String? {
-    val image = FileUtils.choisir(null, translate("fichier.typeImage"), "png", "jpg", "jpeg") ?: return null
-    return withContext(AppDispatchers.IO) { Base64.getEncoder().encodeToString(image.readBytes()) }
+actual suspend fun openImageFileBase64(): String? =
+    enBase64(FileUtils.choisir(null, translate("fichier.typeImage"), "png", "jpg", "jpeg"))
+
+actual suspend fun openPdfFileBase64(): String? = enBase64(FileUtils.choisir(null, "PDF (*.pdf)", "pdf"))
+
+private suspend fun enBase64(fichier: File?): String? = fichier?.let {
+    withContext(AppDispatchers.IO) { Base64.getEncoder().encodeToString(it.readBytes()) }
 }
 
 actual suspend fun openJsonFileContent(): String? = choisirJson("fichier.importerJson")

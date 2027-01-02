@@ -36,6 +36,9 @@ expect suspend fun openJsonFileContent(): String?
 /** Choix d'une image PNG ou JPEG (logo d'un espace) : son contenu en base64, ou null si l'utilisateur annule. */
 expect suspend fun openImageFileBase64(): String?
 
+/** Choix d'un document PDF (programme de recherche) : son contenu en base64, ou null si l'utilisateur annule. */
+expect suspend fun openPdfFileBase64(): String?
+
 /**
  * Choix de plusieurs fichiers JSON (sur desktop, aussi d'un dossier : tous ses .json). null si
  * l'utilisateur annule ; un fichier illisible est rendu avec un contenu vide.

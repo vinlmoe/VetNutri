@@ -36,6 +36,11 @@ actual suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean 
     return true
 }
 
+actual suspend fun exporterPdf(contenu: ByteArray, nomFichier: String): Boolean {
+    telechargerOctets(contenu, nomFichier, "application/pdf")
+    return true
+}
+
 actual suspend fun exporterTexte(contenu: String, nomFichier: String): Boolean {
     telechargerTexte(contenu, nomFichier, "text/plain;charset=utf-8")
     return true

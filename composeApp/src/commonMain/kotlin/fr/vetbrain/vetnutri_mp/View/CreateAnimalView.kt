@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
+import fr.vetbrain.vetnutri_mp.Components.BandeauxStatutEspeces
 import fr.vetbrain.vetnutri_mp.Components.ChampChoix
 import fr.vetbrain.vetnutri_mp.Components.ChampRace
 import fr.vetbrain.vetnutri_mp.Components.ChampSexe
@@ -39,6 +40,7 @@ import fr.vetbrain.vetnutri_mp.Data.ExamSession
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.Sex
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Animal
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.traduireRace
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
@@ -254,13 +256,16 @@ private fun ChampsDeLIndividu(viewModel: CreateAnimalViewModel, animal: AnimalEv
     )
 }
 
-/** Espèce d'un animal, parmi celles que l'application connaît. */
+/** Espèce d'un animal, parmi celles que l'application connaît, et son avertissement si elle est en test. */
 @Composable
-internal fun ChampEspece(espece: Espece, onEspece: (Espece) -> Unit) = ChampChoix(
-    valeur = espece,
-    options = Espece.valuesExcept(Espece.CH),
-    texte = { it.translateEnum() },
-    libelle = translate(Animal.SPECIES),
-    onChoix = onEspece,
-    modifier = Modifier.fillMaxWidth()
-)
+internal fun ChampEspece(espece: Espece, onEspece: (Espece) -> Unit) = Column(Modifier.fillMaxWidth()) {
+    ChampChoix(
+        valeur = espece,
+        options = Espece.parStatut,
+        texte = { it.nomAvecStatut() },
+        libelle = translate(Animal.SPECIES),
+        onChoix = onEspece,
+        modifier = Modifier.fillMaxWidth()
+    )
+    BandeauxStatutEspeces(listOf(espece))
+}

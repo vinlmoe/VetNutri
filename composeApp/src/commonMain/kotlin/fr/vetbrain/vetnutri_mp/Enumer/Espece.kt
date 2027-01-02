@@ -26,12 +26,27 @@ enum class Espece(override val label: String, val categorie: Int, val id: String
     FOLIVORE("FOLIVORE", 12, "12"),
     INCONNUE("INCONNUE", -1, "-1");
 
+    /**
+     * Avancement de l'espèce : expérimentale tant qu'elle n'est pas nommée ici ; null si ce n'est pas une espèce
+     * ([CH], [INCONNUE]).
+     */
+    val statut: StatutEspece?
+        get() = when (this) {
+            CH, INCONNUE -> null
+            CHIEN, CHAT -> StatutEspece.PRISE_EN_CHARGE
+            CHEVAL, LAPIN -> StatutEspece.EN_TEST
+            else -> StatutEspece.EXPERIMENTALE
+        }
+
     /** Vrai si les deux fiches sont de la même espèce ; deux espèces inconnues peuvent être différentes. */
     fun memeEspece(autre: Espece?): Boolean = this != INCONNUE && this == autre
 
     companion object {
         /** Espèces que l'application sait nommer, « toutes » ([CH]) comprise. */
         val connues: List<Espece> by lazy { entries.filter { it != INCONNUE } }
+
+        /** Espèces à proposer pour un animal ou un référentiel : celles prises en charge, en test, expérimentales. */
+        val parStatut: List<Espece> by lazy { valuesExcept().sortedBy { it.statut } }
 
         private val parEtiquette by lazy { connues.associateBy { it.label.lowercase() } }
         private val parId by lazy { connues.associateBy { it.id } }

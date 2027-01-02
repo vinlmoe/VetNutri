@@ -62,3 +62,7 @@ private suspend fun nomAffiche(uri: Uri): String = withContext(AppDispatchers.IO
 actual suspend fun openImageFileBase64(): String? = SelecteursFichiers.choisirImage()?.let { uri ->
     Base64.encodeToString(lireDocument(uri, "fichier.imageIllisible"), Base64.NO_WRAP)
 }
+
+actual suspend fun openPdfFileBase64(): String? = SelecteursFichiers.choisirPdf()?.let { uri ->
+    Base64.encodeToString(lireDocument(uri, "fichier.illisible"), Base64.NO_WRAP)
+}

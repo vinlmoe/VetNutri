@@ -38,6 +38,7 @@ import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.StadePhysio
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.General
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.NewReference
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
@@ -149,9 +150,9 @@ private fun ReferenceEvInfoTab(viewModel: NewReferenceEvViewModel, reference: Re
         )
         SousTitre(translate("animal.species"))
         BoutonListe(
-            libelle = reference.espece.translateEnum(),
-            options = Espece.valuesExcept(Espece.CH),
-            texte = { it.translateEnum() },
+            libelle = reference.espece.nomAvecStatut(),
+            options = Espece.parStatut,
+            texte = { it.nomAvecStatut() },
             onChoix = { viewModel.updateReference { espece = it } },
             modifier = Modifier.fillMaxWidth(),
             modifierMenu = Modifier.fillMaxWidth(0.9f)

@@ -172,6 +172,8 @@ fun CaseExclusionRecherche(animal: AnimalEv, lectureSeule: Boolean) {
                 Text(translate("recherche.exclusion.roleLecture"), style = MaterialTheme.typography.caption)
             }
             ecran.erreur?.let { Text(it, color = VetNutriColors.Error, style = MaterialTheme.typography.caption) }
+            // Sous l'opposition : la noter retire l'animal des programmes
+            ProgrammesDeLAnimal(synchronisation, animal.uuid, ecran.exclu)
         }
     }
 }

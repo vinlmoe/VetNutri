@@ -1,6 +1,7 @@
 package fr.vetbrain.vetnutri_mp.Localization
 
 import fr.vetbrain.vetnutri_mp.Data.Labelable
+import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.NutrientMain
 import fr.vetbrain.vetnutri_mp.Enumer.TypeExpressionBesoin
 
@@ -22,6 +23,12 @@ fun Labelable.translateEnum(): String {
     }
     // Une clé sans texte revient telle quelle
     return cles.firstNotNullOfOrNull { cle -> LocalizationManager.translate(cle).takeIf { it != cle } } ?: label
+}
+
+/** Nom affiché de l'espèce, suivi de son état si elle est en test ou expérimentale : « Cheval (en test) ». */
+fun Espece.nomAvecStatut(): String {
+    val nom = translateEnum()
+    return statut?.cleNom?.let { translate(it, nom) } ?: nom
 }
 
 /** Nutriments principaux nommés avec les textes de l'analyse plutôt que par leur énumération. */

@@ -21,10 +21,18 @@ actual fun encoderJpeg(image: ImageBitmap, qualite: Int): ByteArray {
             ?: error("Encodage JPEG impossible")
 }
 
-actual suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean {
+actual suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean =
+    enregistrerOctets(contenu, nomFichier, "zip", "ZIP (*.zip)")
+
+actual suspend fun exporterPdf(contenu: ByteArray, nomFichier: String): Boolean =
+    enregistrerOctets(contenu, nomFichier, "pdf", "PDF (*.pdf)")
+
+private suspend fun enregistrerOctets(
+    contenu: ByteArray, nomFichier: String, extension: String, type: String
+): Boolean {
     // Tests automatisés (pilote de captures) : enregistrement sans dialogue
     val dossier = System.getenv("VETNUTRI_TEST_EXPORT_DIR")?.takeIf { it.isNotBlank() }
-        ?: return FileUtils.enregistrer(translate("fichier.enregistrer"), nomFichier, "zip", "ZIP (*.zip)") {
+        ?: return FileUtils.enregistrer(translate("fichier.enregistrer"), nomFichier, extension, type) {
             it.writeBytes(contenu)
         }
     withContext(AppDispatchers.IO) {

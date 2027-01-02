@@ -25,4 +25,9 @@ actual suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean 
             FileSystem.SYSTEM.write(chemin.toPath()) { write(contenu) }
         }
 
+actual suspend fun exporterPdf(contenu: ByteArray, nomFichier: String): Boolean =
+        partagerFichier(nomFichier.ifBlank { "vetnutri.pdf" }) { chemin ->
+            FileSystem.SYSTEM.write(chemin.toPath()) { write(contenu) }
+        }
+
 actual suspend fun exporterTexte(contenu: String, nomFichier: String): Boolean = exportJsonToFile(contenu, nomFichier)

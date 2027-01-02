@@ -25,6 +25,7 @@ internal object SelecteursFichiers {
     private val TYPES_JSON = arrayOf("application/json", "text/plain", "application/octet-stream")
     private val TYPES_IMAGE = arrayOf("image/png", "image/jpeg")
     private const val TYPE_CSV = "text/csv"
+    private const val TYPE_PDF = "application/pdf"
 
     private val document = Selecteur(ActivityResultContracts.OpenDocument())
     private val documents = Selecteur(ActivityResultContracts.OpenMultipleDocuments())
@@ -33,10 +34,12 @@ internal object SelecteursFichiers {
     // Un sélecteur par type enregistré : avec application/json, le système ajouterait « .json » au nom d'un ZIP
     private val destinationJson = Selecteur(ActivityResultContracts.CreateDocument("application/json"))
     private val destinationZip = Selecteur(ActivityResultContracts.CreateDocument("application/zip"))
+    private val destinationPdf = Selecteur(ActivityResultContracts.CreateDocument(TYPE_PDF))
     private val destinationCsv = Selecteur(ActivityResultContracts.CreateDocument(TYPE_CSV))
     private val destinationTexte = Selecteur(ActivityResultContracts.CreateDocument("text/plain"))
-    private val tous =
-            listOf(document, documents, csv, destinationJson, destinationZip, destinationCsv, destinationTexte)
+    private val tous = listOf(
+            document, documents, csv, destinationJson, destinationZip, destinationPdf, destinationCsv, destinationTexte
+    )
 
     private var inscrite: ComponentActivity? = null
 
@@ -58,9 +61,11 @@ internal object SelecteursFichiers {
     suspend fun choisirJson(): Uri? = document.choisir(TYPES_JSON)
     suspend fun choisirPlusieursJson(): List<Uri> = documents.choisir(TYPES_JSON)
     suspend fun choisirImage(): Uri? = document.choisir(TYPES_IMAGE)
+    suspend fun choisirPdf(): Uri? = document.choisir(arrayOf(TYPE_PDF))
     suspend fun choisirCsv(): Uri? = csv.choisir(TYPE_CSV)
     suspend fun enregistrerJson(nom: String): Uri? = destinationJson.choisir(nom)
     suspend fun enregistrerZip(nom: String): Uri? = destinationZip.choisir(nom)
+    suspend fun enregistrerPdf(nom: String): Uri? = destinationPdf.choisir(nom)
     suspend fun enregistrerCsv(nom: String): Uri? = destinationCsv.choisir(nom)
     suspend fun enregistrerTexte(nom: String): Uri? = destinationTexte.choisir(nom)
 }

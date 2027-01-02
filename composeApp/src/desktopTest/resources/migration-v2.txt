@@ -1,0 +1,66 @@
+Repris : MigrationCounts(animals=2, consultations=7, rations=2, weights=1, foods=2, biblioRefs=1, equations=3, references=3)
+Écartés : MigrationCounts(animals=0, consultations=0, rations=1, weights=0, foods=0, biblioRefs=0, equations=0, references=0)
+Erreurs :
+Poids p3: Error code: 787, message: FOREIGN KEY constraint failed
+Consultation c7: Error code: 787, message: FOREIGN KEY constraint failed
+Lien aliment-bibliographie non résolu: f1 -> perdue
+
+ANIMALS
+{uuid=a1, nom=Rex, id=12, sexId=1, specieId=DOG, ownerName=Dupont, birthdate=2015-01-02, race=Beauceron, summary=Résumé}
+{uuid=a2, nom=Mina, dead=1, sexId=3, specieId=CAT, race=Sibérien}
+WEIGHT
+{uuid=p1, refAnimal=a1, date=2020-01-01, value=31.5}
+CONSULTATIONS
+{uuid=c1, idAnim=a1, date=2020-01-01, objectConsult=Bilan, observation=Obs, cRendu=CR, weight=31.5, idealWeight=28.0, BCS=7, k1Id=k, k1Value=1.2, referenceGeneraleId=54ffe7ad-ca54-4af9-ab9a-c159f018d2ec, referencesMaladiesJson=aaaaaaaa-0000-4000-8000-000000000001,inconnue, coefficientAjustement=0.9, typeConsultation=STANDARD}
+{uuid=c2, idAnim=a1, referenceGeneraleId=cccccccc-0000-4000-8000-000000000001, referencesMaladiesJson=aaaaaaaa-0000-4000-8000-000000000001, coefficientAjustement=1.0, typeConsultation=STANDARD}
+{uuid=c3, idAnim=a2, methodAnalysis=METHODE-1, coefficientAjustement=1.0, typeConsultation=STANDARD}
+{uuid=c4, idAnim=a2, k1Id={COEF-1}, referenceGeneraleId=aaaaaaaa-0000-4000-8000-000000000001, coefficientAjustement=1.0, typeConsultation=STANDARD}
+{uuid=c5, idAnim=a2, referenceGeneraleId=inconnu, coefficientAjustement=1.0, typeConsultation=STANDARD}
+{uuid=c6, idAnim=a2, referenceGeneraleId=cccccccc-0000-4000-8000-000000000001, coefficientAjustement=1.0, typeConsultation=STANDARD}
+{uuid=c8, idAnim=a2, observation=cccccccc-0000-4000-8000-000000000001, referenceGeneraleId=cccccccc-0000-4000-8000-000000000001, coefficientAjustement=1.0, typeConsultation=STANDARD}
+RATIONS
+{uuid=r'3, idConsult=c2, name=Croquettes, number=1, espece=CAT}
+{uuid=r1, idConsult=c1, name=Ménagère, coef=1.1, actual=1, number=2, espece=DOG, description=Notes}
+ALIMENTS
+{uuid=l1, refAlimUnif=f-perdu, refRation=r1, quantity=120.0, refTarget=2}
+{uuid=l2, refAlimUnif=l2, refRation=r'3, quantity=35.5, refTarget=1}
+{uuid=l3, refAlimUnif=f1, refRation=r1, quantity=50.0, refTarget=1}
+FOOD
+{uuid=f-perdu, typeAlim=2, brand=Marque, version=1, date=2021-12-20, nameDef=Aliment perdu, consistent=1, name=Aliment perdu}
+{uuid=f1, groupAlim=1, typeAlim=2, ingredients=Riz, price=3.5, cont=BAG, version=3, date=2019-01-01, nameDef=Rice, DataB=VF, especesJson=DOG,CAT, indicationsJson=NEUT,PHYS, name=Riz blanc, lastUpdateDate=2020}
+{uuid=f2, version=1, nameDef=Second, consistent=1, name=Deuxième}
+{uuid=l2, version=1, date=2021-12-20, nameDef=Copie, consistent=1, name=Copie}
+NUTRIENT_VALUES
+{refAliment=f-perdu, nutrientLabel=HUMIDITE, value=70.0}
+{refAliment=f-perdu, nutrientLabel=PROTEINE, value=12.5}
+{refAliment=f1, nutrientLabel=HUMIDITE, value=12.0}
+{refAliment=f1, nutrientLabel=PROTEINE, value=7.4}
+{refAliment=f1, nutrientLabel=ZN, value=1.1}
+{refAliment=f2, nutrientLabel=PROTEINE, value=20.0}
+BIBLIO_REFS
+{uuid=bbbbbbbb-0000-4000-8000-000000000001, firstAuthor=Auteur, year=2001, completeRef=Titre, consistent=1}
+ALIMENT_BIBLIO_REFS
+{alimentUuid=f1, biblioRefUuid=bbbbbbbb-0000-4000-8000-000000000001}
+EQUATIONS
+{uuid=e1, name=BEE, description=Besoin, equationScript=pow(BW, 0.75) * 130, specie=CHIEN, kind=ENERGYNEED, consistent=1, bibRef=bbbbbbbb-0000-4000-8000-000000000001, variables=[]}
+{uuid=e2, name=Zinc, equationScript=2+BW, specie=CHAT, kind=NEED, variables=[], nutrient=5}
+{uuid=e3, name=Équation importée, equationScript=0, kind=ENERGYNEED, consistent=1, variables=[]}
+REFERENCE_EV
+{uuid=54ffe7ad-ca54-4af9-ab9a-c159f018d2ec, nom=Adulte 9-25kg, description=D, nomEnergie=BEE, consistent=1, espece=CHIEN, stadePhysio=ADULTE, nomk1=Activité}
+{uuid=aaaaaaaa-0000-4000-8000-000000000001, nom=Rein, maladie=1, consistent=1, espece=CHAT, stadePhysio=ADULTE}
+{uuid=cccccccc-0000-4000-8000-000000000001, nom=Croissance, consistent=1, espece=CH, stadePhysio=CROISSANCE}
+REFERENCE_EV_EQUATIONS
+{referenceEvId=54ffe7ad-ca54-4af9-ab9a-c159f018d2ec, equationId=e1, equationType=BEE}
+{referenceEvId=aaaaaaaa-0000-4000-8000-000000000001, equationId=e3, equationType=NUT}
+{referenceEvId=cccccccc-0000-4000-8000-000000000001, equationId=e3, equationType=BW}
+REFERENCE_EV_COEFFICIENTS
+{uuid=aaaaaaaa-0000-4000-8000-000000000001_1_Très_actif, referenceEvId=aaaaaaaa-0000-4000-8000-000000000001, groupType=k2, description=Très actif, coef=1.4, groupUUID=1}
+{uuid=coef-1, referenceEvId=aaaaaaaa-0000-4000-8000-000000000001, groupType=k1, description=Actif, coef=1.2}
+REFERENCE_EV_NUTRIENTS
+{uuid=54ffe7ad-ca54-4af9-ab9a-c159f018d2ec_VALUEBASE_2_0, referenceEvId=54ffe7ad-ca54-4af9-ab9a-c159f018d2ec, nutrientCode=LIPIDE, reflevel=MIN, quantite=12.0, uniteReqId=42}
+{uuid=aaaaaaaa-0000-4000-8000-000000000001_VALUEBASE_1_1, referenceEvId=aaaaaaaa-0000-4000-8000-000000000001, nutrientCode=PROTEINE, reflevel=MAX, quantite=60.0, uniteReqId=6}
+{uuid=aaaaaaaa-0000-4000-8000-000000000001_VALUEBASE_1_2, referenceEvId=aaaaaaaa-0000-4000-8000-000000000001, nutrientCode=PROTEINE, reflevel=OPTIMIN, quantite=40.0, uniteReqId=1, biblioRefId=bbbbbbbb-0000-4000-8000-000000000001}
+
+Seconde reprise
+Repris : MigrationCounts(animals=0, consultations=0, rations=2, weights=1, foods=0, biblioRefs=0, equations=0, references=0)
+Écartés : MigrationCounts(animals=2, consultations=7, rations=1, weights=0, foods=2, biblioRefs=1, equations=3, references=3)

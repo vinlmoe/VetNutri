@@ -17,6 +17,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +27,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Localization.translate
+import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
+import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
 
 /** Message coloré, à fermer ([onClose]) ou suivi d'une [action]. */
 @Composable
@@ -82,3 +86,15 @@ fun BandeauAttention(texte: String, modifier: Modifier = Modifier) {
 @Composable
 fun BandeauEspeceInconnue(code: String?, modifier: Modifier = Modifier) =
     BandeauAttention(translate("espece.inconnue.explication", code.orEmpty()), modifier)
+
+/** Un avertissement par état des [especes] en test ou expérimentales ; rien pour celles prises en charge. */
+@Composable
+fun BandeauxStatutEspeces(especes: List<Espece>) {
+    especes.distinct().groupBy { it.statut }.entries.sortedBy { it.key?.ordinal }.forEach { (statut, concernees) ->
+        val cle = statut?.cleExplication ?: return@forEach
+        Bandeau(
+            translate(cle, concernees.joinToString { it.translateEnum() }),
+            VetNutriColors.Avertissement, Icons.Default.Warning
+        )
+    }
+}
