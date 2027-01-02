@@ -69,9 +69,9 @@ private suspend fun choisir(accepter: String, plusieurs: Boolean, enBase64: Bool
 suspend fun choisirFichiers(accepter: String, plusieurs: Boolean): List<FichierJson>? =
         choisir(accepter, plusieurs, enBase64 = false)
 
-/** Image PNG ou JPEG choisie par l'utilisateur, en base64 ; null s'il annule. */
-suspend fun choisirImageBase64(): String? =
-        choisir("image/png,image/jpeg", plusieurs = false, enBase64 = true)
+/** Fichier des types [accepter] choisi par l'utilisateur, en base64 ; null s'il annule. */
+suspend fun choisirEnBase64(accepter: String): String? =
+        choisir(accepter, plusieurs = false, enBase64 = true)
                 ?.firstOrNull()?.contenu?.takeIf { it.isNotEmpty() }
 
 private fun blobTexteJs(contenu: String, typeMime: String): JsAny = js("new Blob([contenu], { type: typeMime })")

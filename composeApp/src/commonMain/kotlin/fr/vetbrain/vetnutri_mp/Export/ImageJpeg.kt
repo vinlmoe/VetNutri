@@ -11,5 +11,8 @@ expect fun encoderJpeg(image: ImageBitmap, qualite: Int = 90): ByteArray
  */
 expect suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean
 
+/** Enregistre un document PDF de la même façon que [exporterZip]. Retourne false si l'utilisateur annule. */
+expect suspend fun exporterPdf(contenu: ByteArray, nomFichier: String): Boolean
+
 /** Enregistre un texte (UTF-8, `.txt`) de la même façon que [exporterZip]. Retourne false si l'utilisateur annule. */
 expect suspend fun exporterTexte(contenu: String, nomFichier: String): Boolean

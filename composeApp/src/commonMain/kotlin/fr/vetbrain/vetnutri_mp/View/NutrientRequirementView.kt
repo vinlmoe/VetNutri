@@ -39,6 +39,7 @@ import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.StadePhysio
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.NewReference
 import fr.vetbrain.vetnutri_mp.Localization.deuxPoints
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
@@ -177,9 +178,9 @@ private fun FiltresSelection(
             style = MaterialTheme.typography.body2, color = Color.Gray
         )
         BoutonListe(
-            libelle = espece?.translateEnum() ?: translate("animal.species"),
-            options = listOf(null) + Espece.valuesExcept(Espece.CH),
-            texte = { it?.translateEnum() ?: translate("commun.toutes") },
+            libelle = espece?.nomAvecStatut() ?: translate("animal.species"),
+            options = listOf(null) + Espece.parStatut,
+            texte = { it?.nomAvecStatut() ?: translate("commun.toutes") },
             onChoix = onEspece,
             modifier = Modifier.widthIn(min = 100.dp)
         )
@@ -234,7 +235,7 @@ private fun CarteReferentiel(
                     )
                 }
                 Text(
-                    translate("reference.espece", reference.espece.translateEnum()),
+                    translate("reference.espece", reference.espece.nomAvecStatut()),
                     style = MaterialTheme.typography.body2, color = discret
                 )
                 Text(

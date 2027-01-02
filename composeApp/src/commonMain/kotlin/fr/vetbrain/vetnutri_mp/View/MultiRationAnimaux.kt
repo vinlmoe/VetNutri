@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.vetbrain.vetnutri_mp.Components.BandeauxStatutEspeces
 import fr.vetbrain.vetnutri_mp.Components.CaseACocher
 import fr.vetbrain.vetnutri_mp.Components.ChampActivite
 import fr.vetbrain.vetnutri_mp.Components.ChampTexte
@@ -53,6 +54,7 @@ import fr.vetbrain.vetnutri_mp.Enumer.Nutrient
 import fr.vetbrain.vetnutri_mp.Enumer.NutrientMain
 import fr.vetbrain.vetnutri_mp.Enumer.NutrientResolver
 import fr.vetbrain.vetnutri_mp.Enumer.VariableKind
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
@@ -67,7 +69,8 @@ internal fun EditeurAnimaux(
     onModifier: ((ParametresExploration) -> ParametresExploration) -> Unit
 ) {
     val especes = remember(toutes) {
-        toutes.map { it.espece }.distinct().filter { it != Espece.INCONNUE }.sortedBy { it.categorie }
+        toutes.map { it.espece }.distinct().filter { it != Espece.INCONNUE }
+            .sortedWith(compareBy({ it.statut }, { it.categorie }))
     }
     val references = remember(toutes, p.espece) { toutes.filter { it.espece.memeEspece(p.espece) } }
 
@@ -77,9 +80,10 @@ internal fun EditeurAnimaux(
         selectedValue = p.espece,
         options = especes.ifEmpty { listOf(p.espece) },
         onValueChange = onEspece,
-        valueToString = { it.translateEnum() },
+        valueToString = { it.nomAvecStatut() },
         modifier = Modifier.fillMaxWidth()
     )
+    BandeauxStatutEspeces(listOf(p.espece))
 
     TitreSection(
         translate("multiration.referentielsGeneraux", p.espece.translateEnum()),

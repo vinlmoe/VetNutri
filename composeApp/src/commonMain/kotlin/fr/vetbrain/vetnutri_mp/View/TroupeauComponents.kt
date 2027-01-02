@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.vetbrain.vetnutri_mp.Components.BandeauxStatutEspeces
 import fr.vetbrain.vetnutri_mp.Components.ChampRace
 import fr.vetbrain.vetnutri_mp.Components.ChampTexte
 import fr.vetbrain.vetnutri_mp.Components.DropdownField
@@ -43,6 +44,7 @@ import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
 import fr.vetbrain.vetnutri_mp.Data.parametresType
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.Sex
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.traduireRace
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
@@ -261,9 +263,9 @@ private fun EditeurDeGroupe(
         DropdownField(
             label = translate("animal.species"),
             selectedValue = type.especeEnum(),
-            options = Espece.valuesExcept(Espece.CH).toList(),
+            options = Espece.parStatut,
             onValueChange = { onChange(type.copy(espece = it.name)) },
-            valueToString = { it.translateEnum() },
+            valueToString = { it.nomAvecStatut() },
             modifier = Modifier.weight(1f)
         )
         DropdownField(
@@ -275,6 +277,7 @@ private fun EditeurDeGroupe(
             modifier = Modifier.weight(1f)
         )
     }
+    BandeauxStatutEspeces(listOfNotNull(type.especeEnum()))
     // Sur sa propre ligne : ses suggestions s'ouvrent dessous. Affichée dans la langue de l'interface,
     // enregistrée seulement si elle est modifiée.
     var race by remember { mutableStateOf(traduireRace(type.race, type.especeEnum())) }

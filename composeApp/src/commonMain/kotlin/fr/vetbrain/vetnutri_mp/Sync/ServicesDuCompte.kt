@@ -18,7 +18,11 @@ import fr.vetbrain.vetnutri_mp.Compte.ServiceIdentiteEspace
 import fr.vetbrain.vetnutri_mp.Compte.ServiceMembres
 import fr.vetbrain.vetnutri_mp.Examens.ClientExamens
 import fr.vetbrain.vetnutri_mp.Examens.ServiceExamens
+import fr.vetbrain.vetnutri_mp.Recherche.ClientProgrammes
+import fr.vetbrain.vetnutri_mp.Recherche.ClientProgrammesAdmin
 import fr.vetbrain.vetnutri_mp.Recherche.ClientRecherche
+import fr.vetbrain.vetnutri_mp.Recherche.ServiceProgrammes
+import fr.vetbrain.vetnutri_mp.Recherche.ServiceProgrammesAdmin
 import fr.vetbrain.vetnutri_mp.Recherche.ServiceRecherche
 
 /**
@@ -39,6 +43,12 @@ interface ServicesDuCompte {
 
     /** Recherche sur données anonymisées (accord de l'espace, opposition par animal). */
     suspend fun recherche(): ServiceRecherche? = avecEspace(::ClientRecherche)
+
+    /** Programmes de recherche où un vétérinaire de l'espace inclut ses animaux. */
+    suspend fun programmes(): ServiceProgrammes? = avecEspace(::ClientProgrammes)
+
+    /** Programmes de recherche décrits par l'administrateur (mêmes refus que [administration]). */
+    suspend fun programmesAdmin(): ServiceProgrammesAdmin? = apiDuCompte()?.let { ClientProgrammesAdmin(it) }
 
     /** « Mon compte » : export des données, suppression du compte, conditions d'utilisation. */
     suspend fun compte(): ServiceCompte? = apiDuCompte()?.let { ClientCompte(it) }

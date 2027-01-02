@@ -18,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.BandeauEspeceInconnue
+import fr.vetbrain.vetnutri_mp.Components.BandeauxStatutEspeces
 import fr.vetbrain.vetnutri_mp.Components.libelleSexe
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
 import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
 import fr.vetbrain.vetnutri_mp.Data.especeDuGroupe
+import fr.vetbrain.vetnutri_mp.Data.especesTroupeau
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Animal
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.General
@@ -62,6 +64,7 @@ fun AnimalIdentificationView(
 
         val types = animal.typesTroupeau
         if (types == null && animal.getEspece() == Espece.INCONNUE) BandeauEspeceInconnue(animal.specieId)
+        BandeauxStatutEspeces(if (types != null) animal.especesTroupeau() else listOf(animal.getEspece()))
 
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoRow(translate(Animal.NAME), animal.nom)

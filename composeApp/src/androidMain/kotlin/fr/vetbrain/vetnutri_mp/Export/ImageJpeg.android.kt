@@ -26,6 +26,9 @@ actual fun encoderJpeg(image: ImageBitmap, qualite: Int): ByteArray {
 actual suspend fun exporterZip(contenu: ByteArray, nomFichier: String): Boolean =
         enregistrerDocument(nomFichier, { SelecteursFichiers.enregistrerZip(nomFichier) }) { it.write(contenu) }
 
+actual suspend fun exporterPdf(contenu: ByteArray, nomFichier: String): Boolean =
+        enregistrerDocument(nomFichier, { SelecteursFichiers.enregistrerPdf(nomFichier) }) { it.write(contenu) }
+
 actual suspend fun exporterTexte(contenu: String, nomFichier: String): Boolean =
         enregistrerDocument(nomFichier, { SelecteursFichiers.enregistrerTexte(nomFichier) }) {
             it.write(contenu.encodeToByteArray())

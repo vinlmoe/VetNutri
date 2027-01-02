@@ -63,6 +63,17 @@ class EspeceTest {
     }
 
     @Test
+    fun statut_chienEtChatPrisEnChargeChevalEtLapinEnTest() {
+        val parStatut = Espece.entries.groupBy { it.statut }
+        assertEquals(listOf(Espece.CH, Espece.INCONNUE), parStatut[null])
+        assertEquals(listOf(Espece.CHIEN, Espece.CHAT), parStatut[StatutEspece.PRISE_EN_CHARGE])
+        assertEquals(setOf(Espece.CHEVAL, Espece.LAPIN), parStatut[StatutEspece.EN_TEST]?.toSet())
+        assertEquals(Espece.valuesExcept().toSet(), Espece.parStatut.toSet())
+        assertEquals(Espece.parStatut.map { it.statut }.sortedBy { it?.ordinal }, Espece.parStatut.map { it.statut })
+        assertEquals(listOf(Espece.CHIEN, Espece.CHAT), Espece.parStatut.take(2))
+    }
+
+    @Test
     fun etiquetteExacte() {
         assertEquals(Espece.CHIEN, Espece.getByLabel("DOG"))
         assertNull(Espece.getByLabel("UNKNOWN"))

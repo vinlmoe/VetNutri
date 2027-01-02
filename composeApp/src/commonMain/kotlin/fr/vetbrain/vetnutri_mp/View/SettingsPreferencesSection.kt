@@ -43,6 +43,7 @@ import fr.vetbrain.vetnutri_mp.Data.PreferencesApplication
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.TypeExpressionBesoin
 import fr.vetbrain.vetnutri_mp.LocalModeEnLigne
+import fr.vetbrain.vetnutri_mp.Localization.nomAvecStatut
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
@@ -110,7 +111,7 @@ private fun Preferences(
             color = Color.Gray
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Espece.valuesExcept().forEach { espece ->
+            Espece.parStatut.forEach { espece ->
                 CarteEspece(espece, preferences, ::enregistrer, onClick = { onSpeciesClick(espece) })
             }
         }
@@ -214,7 +215,7 @@ private fun CarteEspece(
             ) {
                 Column {
                     Text(
-                        espece.translateEnum(),
+                        espece.nomAvecStatut(),
                         style = MaterialTheme.typography.subtitle1,
                         fontWeight = FontWeight.Bold
                     )

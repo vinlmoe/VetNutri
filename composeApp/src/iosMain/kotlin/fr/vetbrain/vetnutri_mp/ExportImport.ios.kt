@@ -12,8 +12,10 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import platform.Foundation.*
+import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeJPEG
 import platform.UniformTypeIdentifiers.UTTypeJSON
+import platform.UniformTypeIdentifiers.UTTypePDF
 import platform.UniformTypeIdentifiers.UTTypePNG
 import platform.UniformTypeIdentifiers.UTTypePlainText
 
@@ -28,10 +30,15 @@ actual suspend fun openJsonFilesContent(): List<FichierJson>? =
             FichierJson(url.lastPathComponent ?: "copie.json", lireDocument(url) { texteOuNull(it) }.orEmpty())
         }
 
-actual suspend fun openImageFileBase64(): String? {
-    val url = choisirDocuments(listOf(UTTypePNG, UTTypeJPEG)).firstOrNull() ?: return null
+actual suspend fun openImageFileBase64(): String? =
+        choisirEnBase64(listOf(UTTypePNG, UTTypeJPEG), "fichier.imageIllisible")
+
+actual suspend fun openPdfFileBase64(): String? = choisirEnBase64(listOf(UTTypePDF), "fichier.illisible")
+
+private suspend fun choisirEnBase64(types: List<UTType>, cleErreur: String): String? {
+    val url = choisirDocuments(types).firstOrNull() ?: return null
     return lireDocument(url) {
-        val donnees = NSData.dataWithContentsOfURL(it) ?: error(translate("fichier.imageIllisible"))
+        val donnees = NSData.dataWithContentsOfURL(it) ?: error(translate(cleErreur))
         donnees.base64EncodedStringWithOptions(0u)
     }
 }

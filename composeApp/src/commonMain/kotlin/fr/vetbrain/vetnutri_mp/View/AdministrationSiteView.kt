@@ -60,7 +60,7 @@ private enum class OngletAdmin(val cle: String) {
  * « Administration du site », réservée aux administrateurs dont la session est validée par la double
  * authentification ; sinon l'écran explique ce qui manque. Onglets : Pilotage ([OngletPilotage]),
  * Comptes ([OngletComptes]), Organisations, Base partagée ([OngletCatalogue]), Messages
- * ([OngletMessages]), Recherche ([OngletRecherche]), Journal, Clés d'invitation et Serveur ([OngletServeur]).
+ * ([OngletMessages]), Recherche ([ProgrammesAdmin], [OngletRecherche]), Journal, Clés d'invitation et Serveur ([OngletServeur]).
  */
 @Composable
 fun AdministrationSiteView(viewModel: AdministrationSiteViewModel, onNavigateBack: () -> Unit) {
@@ -167,7 +167,10 @@ fun AdministrationSiteView(viewModel: AdministrationSiteViewModel, onNavigateBac
                 }
                 OngletAdmin.CATALOGUE -> OngletCatalogue(viewModel, ecran, recherche)
                 OngletAdmin.MESSAGES -> OngletMessages(viewModel, ecran, recherche)
-                OngletAdmin.RECHERCHE -> OngletRecherche(viewModel, ecran, recherche)
+                OngletAdmin.RECHERCHE -> {
+                    ProgrammesAdmin(recherche)
+                    OngletRecherche(viewModel, ecran, recherche)
+                }
                 OngletAdmin.JOURNAL -> OngletJournal(viewModel, ecran, recherche)
                 OngletAdmin.CLES -> OngletCles(viewModel, ecran, recherche)
                 OngletAdmin.SERVEUR -> OngletServeur(viewModel, ecran)

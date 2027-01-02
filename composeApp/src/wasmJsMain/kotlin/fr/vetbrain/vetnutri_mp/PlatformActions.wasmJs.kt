@@ -4,7 +4,7 @@ import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
 import fr.vetbrain.vetnutri_mp.Data.FichierJson
 import fr.vetbrain.vetnutri_mp.Utils.choisirFichiers
-import fr.vetbrain.vetnutri_mp.Utils.choisirImageBase64
+import fr.vetbrain.vetnutri_mp.Utils.choisirEnBase64
 import fr.vetbrain.vetnutri_mp.Utils.telechargerTexte
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +54,9 @@ actual suspend fun openJsonFileContent(): String? =
 
 actual suspend fun openJsonFilesContent(): List<FichierJson>? = choisirFichiers(FICHIERS_JSON, plusieurs = true)
 
-actual suspend fun openImageFileBase64(): String? = choisirImageBase64()
+actual suspend fun openImageFileBase64(): String? = choisirEnBase64("image/png,image/jpeg")
+
+actual suspend fun openPdfFileBase64(): String? = choisirEnBase64("application/pdf,.pdf")
 
 actual fun performDatabaseFactoryReset(): String? = translate("web.pasDeBase")
 
