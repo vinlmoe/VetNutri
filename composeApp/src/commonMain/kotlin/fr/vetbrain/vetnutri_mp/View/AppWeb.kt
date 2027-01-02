@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.AccesPublics.ANCRE_ACCES_PUBLIC
+import fr.vetbrain.vetnutri_mp.Examens.ANCRE_EXAMEN
 import fr.vetbrain.vetnutri_mp.AppPrincipale
 import fr.vetbrain.vetnutri_mp.Components.ActionsCompteEnLigne
 import fr.vetbrain.vetnutri_mp.Components.ActualiteConnexion
@@ -288,6 +289,8 @@ private fun etatDuFormulaire(
             adresseApple = adresse(FournisseursIdentite.APPLE),
             libelleAccesPublic = translate("tp.visite.lien"),
             adresseAccesPublic = ANCRE_ACCES_PUBLIC.removeSuffix("="),
+            libelleExamen = translate("epreuve.titre"),
+            adresseExamen = ANCRE_EXAMEN,
             auteur = translate("web.connexion.auteur"),
             gratuit = translate("web.connexion.gratuit"),
             libelleMotDePasseOublie = translate("compte.motDePasseOublie"),

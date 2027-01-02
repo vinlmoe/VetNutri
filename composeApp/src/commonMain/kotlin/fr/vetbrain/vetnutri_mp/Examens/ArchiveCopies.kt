@@ -33,7 +33,8 @@ object ArchiveCopies {
 
     /** Nom de fichier absent de [pris] : deux étudiants peuvent être homonymes ; Windows ignore la casse. */
     private fun nomLibre(copie: CopieRemise, pris: MutableSet<String>): String {
-        val base = nomSur(listOfNotNull(copie.studentNumber, copie.displayName).joinToString("_")).ifEmpty { "copie" }
+        val base = nomSur(listOfNotNull(copie.studentNumber, copie.displayName).joinToString("_")).ifEmpty { "copie" } +
+            copie.caseNumber?.let { "_cas$it" }.orEmpty()
         return generateSequence(1) { it + 1 }
             .map { n -> if (n == 1) "$base.json" else "$base-$n.json" }
             .first { pris.add(it.lowercase()) }
@@ -42,6 +43,6 @@ object ArchiveCopies {
     private fun ligne(fichier: String, c: CopieRemise): List<String> = listOf(
         fichier, c.displayName.orEmpty(), c.email.orEmpty(), c.studentNumber.orEmpty(), c.animalName,
         c.attempt.toString(), c.submittedAt,
-        c.result?.score?.toString().orEmpty(), c.result?.maxScore?.toString().orEmpty()
+        c.result?.score?.toString().orEmpty(), c.result?.maxScore?.toString().orEmpty(), c.caseNumber?.toString().orEmpty()
     )
 }

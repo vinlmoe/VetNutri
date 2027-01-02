@@ -1,6 +1,7 @@
 package fr.vetbrain.vetnutri_mp.View
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Components.RationItem
 import fr.vetbrain.vetnutri_mp.Data.AlimentEv
 import fr.vetbrain.vetnutri_mp.Data.AlimentRation
@@ -231,6 +233,27 @@ class RationsTelephoneTest {
             // Ajoutée sous les autres : la liste défile jusqu'à elle
             waitForIdle()
             onNodeWithText(translate("ration.newName")).assertIsDisplayed()
+        }
+    }
+
+    /** Tablette : la place d'un écran de bureau, mais les menus et les cibles du téléphone. */
+    @Test
+    fun tablette_grilleAvecLesMenusDuTelephone() = BaseDeTest().use { base ->
+        val depots = RoomRepositories(base.db)
+        val animal = runBlocking { enregistrerLaJument(depots, 560.0) }
+        val vm = base.ficheAnimal(depots)
+        runDesktopComposeUiTest(1400, 1000) {
+            vm.setAnimal(animal)
+            setContent {
+                CompositionLocalProvider(LocalEcranTactile provides true) { RationsView(vm, showSnackbar = {}) }
+            }
+            waitUntil(timeoutMillis = 20_000) { vm.selectedRation.value != null }
+            waitForIdle()
+            assertEquals(0, boutons(translate("general.delete")), "supprimer, dans un menu")
+            // Ration, aliments de la ration, aliment
+            val menus = onAllNodesWithContentDescription(translate("menu.autresActions"))
+            assertEquals(3, menus.fetchSemanticsNodes().size)
+            repeat(3) { menus[it].assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp) }
         }
     }
 

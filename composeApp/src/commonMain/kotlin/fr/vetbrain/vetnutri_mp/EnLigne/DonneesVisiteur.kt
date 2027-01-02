@@ -1,6 +1,7 @@
 package fr.vetbrain.vetnutri_mp.EnLigne
 
 import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
+import fr.vetbrain.vetnutri_mp.Data.FoodApi
 import fr.vetbrain.vetnutri_mp.Data.jsonEchange
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Repository.AnimalRepository
@@ -33,7 +34,10 @@ import kotlinx.serialization.json.JsonObject
  */
 class TransportMemoire : TransportEspace {
     private val lignes = LinkedHashMap<CleLigne, ChangementRecu>()
-    private var revision = 0L
+
+    /** Augmente à chaque écriture. */
+    var revision = 0L
+        private set
 
     override suspend fun recevoir(espace: String, depuis: Long, limite: Int): ReponseReception = ReponseReception(
             revision = revision, changes = lignes.values.filter { (it.revision ?: 0L) > depuis }, nextSince = revision
@@ -67,10 +71,20 @@ class TransportMemoire : TransportEspace {
 
 /**
  * Données d'une fiche ouverte par un accès public (sans compte) : une base en mémoire, faite pour
- * elle seule et remplie de son contenu. Ni espace, ni base partagée, ni synchronisation : l'écran
- * d'un visiteur n'a aucun chemin vers les données d'un compte, même connecté dans le même navigateur.
+ * elle seule et remplie de son contenu. Ni espace, ni synchronisation : l'écran d'un visiteur n'a aucun
+ * chemin vers les données d'un compte, même connecté dans le même navigateur. La base partagée n'y est
+ * que pour un étudiant en épreuve, qui choisit ses aliments et ses référentiels.
  */
-class DonneesVisiteur private constructor(val animalId: String, private val depots: DepotsWeb) {
+class DonneesVisiteur private constructor(
+        val animalId: String,
+        private val depots: DepotsWeb,
+        private val transport: TransportMemoire,
+        /** Aliments donnés avec la fiche, absents de la base partagée. */
+        private val alimentsDonnes: List<FoodApi>
+) {
+    /** Change dès que la fiche est modifiée (copie d'un étudiant en épreuve). */
+    val revision: Long get() = transport.revision
+
     val animaux: AnimalRepository get() = depots.animaux
     val consultations: ConsultationRepository get() = depots.consultations
     val aliments: FoodRepository get() = depots.aliments
@@ -82,11 +96,27 @@ class DonneesVisiteur private constructor(val animalId: String, private val depo
     val previsionPoids: PrevisionPoidsRepository get() = depots.previsionPoids
     val preferences = PreferencesRepository(createPreferencesStorage())
 
+    /**
+     * [copie] avec tous les aliments donnés au départ : un export ne garde que ceux des rations, et un étudiant qui
+     * rouvre sa copie ne retrouverait pas ceux qu'il n'a pas encore utilisés.
+     */
+    fun avecAlimentsDonnes(copie: String): String {
+        if (alimentsDonnes.isEmpty()) return copie
+        val export = jsonEchange.decodeFromString(ApiEnvelope.serializer(), copie)
+        val presents = export.foods.mapTo(HashSet()) { it.uuid }
+        val absents = alimentsDonnes.filter { it.uuid !in presents }
+        if (absents.isEmpty()) return copie
+        return jsonEchange.encodeToString(ApiEnvelope.serializer(), export.copy(foods = export.foods + absents))
+    }
+
     companion object {
         private const val ESPACE = "acces-public"
 
-        /** Ouvre le [contenu] d'une fiche (`preparerFichePublique`) ; [SyncException] s'il ne se lit pas. */
-        suspend fun ouvrir(contenu: String): DonneesVisiteur {
+        /**
+         * Ouvre le [contenu] d'une fiche (`preparerFichePublique`) ; [SyncException] s'il ne se lit pas.
+         * Avec un [catalogue], les fiches qu'il a déjà ne sont pas reprises du contenu.
+         */
+        suspend fun ouvrir(contenu: String, catalogue: CatalogueEnLigne? = null): DonneesVisiteur {
             val export = try {
                 jsonEchange.decodeFromString(ApiEnvelope.serializer(), contenu)
             } catch (e: Exception) {
@@ -94,13 +124,21 @@ class DonneesVisiteur private constructor(val animalId: String, private val depo
                 throw SyncException(translate("tp.erreur.illisible"), e)
             }
             val animal = export.animals.singleOrNull() ?: throw SyncException(translate("tp.erreur.illisible"))
-            val magasin = MagasinEnLigne(TransportMemoire())
+            val transport = TransportMemoire()
+            val magasin = MagasinEnLigne(transport)
             magasin.charger(ESPACE)
-            val base = BaseEnLigne(magasin, CatalogueEnLigne { InstantaneTexte("") })
+            val base = BaseEnLigne(magasin, catalogue ?: CatalogueEnLigne { InstantaneTexte("") })
             val depots = DepotsWeb(base, DaosEnLigne(base))
-            depots.exportImport.groupe.grouper { depots.exportImport.importAll(export) }
+            val partages = if (catalogue == null) emptySet() else depots.aliments.getAllFoodIds()
+            depots.exportImport.groupe.grouper {
+                if (catalogue == null) depots.exportImport.importAll(export)
+                else depots.exportImport.importerSansReecrireLesFiches(contenu)
+            }
             if (depots.animaux.getAnimalById(animal.uuid) == null) throw SyncException(translate("tp.erreur.illisible"))
-            return DonneesVisiteur(animal.uuid, depots)
+            // La liste proposée à l'ajout s'est relue avant la fin du groupe, sans les aliments de la fiche
+            depots.aliments.forceRefresh()
+            val donnes = if (catalogue == null) emptyList() else export.foods.filter { it.uuid !in partages }
+            return DonneesVisiteur(animal.uuid, depots, transport, donnes)
         }
     }
 }

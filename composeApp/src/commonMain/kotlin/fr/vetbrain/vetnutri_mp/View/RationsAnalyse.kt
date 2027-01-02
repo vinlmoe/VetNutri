@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import fr.vetbrain.vetnutri_mp.Components.IconWithTooltip
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Data.EquationSource
 import fr.vetbrain.vetnutri_mp.Enumer.TypeExpressionBesoin
 import fr.vetbrain.vetnutri_mp.Export.DocumentType
@@ -98,6 +99,7 @@ internal fun AnalyseDeLaRation(
     compact: Boolean
 ) {
     val ration = etat.ration
+    val tactile = compact || LocalEcranTactile.current
     val taille = if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
     when {
         ration == null -> CarteMessage(compact, taille) { Text(translate(AnalNut.SELECT_RATION_FOR_ANALYSIS)) }
@@ -124,8 +126,9 @@ internal fun AnalyseDeLaRation(
         }
 
         else -> {
-            val loinDuBesoin = etat.bilan.loinDuBesoin
-            if (loinDuBesoin) BandeauEnergie(
+            val ecartEnergie = etat.bilan.ecartEnergie
+            if (ecartEnergie != null) BandeauEnergie(
+                ecart = ecartEnergie,
                 pourcentageCouverture = etat.bilan.couverture,
                 onAjuster = if (etat.rationFigee) null else ({ viewModel.ajusterEnergie(etat.bilan.besoinTotal) })
             )
@@ -138,12 +141,12 @@ internal fun AnalyseDeLaRation(
                 nutrimentsSelectionnes = etat.nutriments,
                 equations = viewModel.equations,
                 headerActions = {
-                    ChoixExpression(etat.besoins.expression, compact, viewModel::setTypeExpressionBesoinOverride)
-                    BoutonExportAnalyse(etat, viewModel.equations, compact)
+                    ChoixExpression(etat.besoins.expression, tactile, viewModel::setTypeExpressionBesoinOverride)
+                    BoutonExportAnalyse(etat, viewModel.equations, tactile)
                 },
                 onVoirComposition = { navigation.voletComposition = true },
                 isLargeView = !compact,
-                alertesAttenuees = loinDuBesoin
+                ecartEnergie = ecartEnergie
             )
         }
     }

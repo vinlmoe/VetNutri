@@ -24,14 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
@@ -179,27 +172,14 @@ class ClientApiEnLigne(private val http: HttpClient, adresseServeur: String) :
 
     override suspend fun pourAliments(aliments: List<String>): Map<String, List<Pair<String, Double>>> {
         if (aliments.isEmpty()) return emptyMap()
-        val corps = buildJsonObject { put("foods", JsonArray(aliments.map { JsonPrimitive(it) })) }.toString()
-        val reponse = json.parseToJsonElement(texte(HttpMethod.Post, "/catalog/nutrient-values", corps)).jsonObject
-        val libelles = (reponse["labels"] as? JsonArray).orEmpty().map {
-            (it as? JsonPrimitive)?.contentOrNull.orEmpty()
-        }
-        val valeurs = reponse["values"] as? JsonObject ?: return emptyMap()
-        return valeurs.mapValues { (_, paires) ->
-            (paires as? JsonArray).orEmpty().mapNotNull { paire ->
-                val p = paire as? JsonArray ?: return@mapNotNull null
-                val libelle = (p.getOrNull(0) as? JsonPrimitive)?.intOrNull?.let { libelles.getOrNull(it) }
-                        ?: return@mapNotNull null
-                libelle to ((p.getOrNull(1) as? JsonPrimitive)?.doubleOrNull ?: 0.0)
-            }
-        }
+        return lireValeursDesAliments(
+                texte(HttpMethod.Post, "/catalog/nutrient-values", corpsValeursDesAliments(aliments))
+        )
     }
 
-    override suspend fun pourLibelle(libelle: String): Map<String, Double> {
-        val texte = texte(HttpMethod.Get, "/catalog/nutrient-values?label=" + libelle.encodeURLParameter(), null)
-        val valeurs = json.parseToJsonElement(texte).jsonObject["values"] as? JsonObject ?: return emptyMap()
-        return valeurs.mapValues { (_, v) -> (v as? JsonPrimitive)?.doubleOrNull ?: 0.0 }
-    }
+    override suspend fun pourLibelle(libelle: String): Map<String, Double> = lireValeursDuLibelle(
+            texte(HttpMethod.Get, "/catalog/nutrient-values?label=" + libelle.encodeURLParameter(), null)
+    )
 
     override suspend fun requete(
             methode: HttpMethod, chemin: String, corps: String?, csrf: Boolean

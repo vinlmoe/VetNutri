@@ -1,6 +1,7 @@
 package fr.vetbrain.vetnutri_mp.Utils
 
 actual val isIosPlatform: Boolean = false
+actual val ecranTactile: Boolean = false
 actual val isWindowsPlatform: Boolean =
     System.getProperty("os.name", "").startsWith("Windows", ignoreCase = true)
 actual val installeeParMicrosoftStore: Boolean get() = paquetDuStore != null

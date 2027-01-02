@@ -52,6 +52,15 @@ data class TypeAnimalTroupeau(
     fun nomAffiche(): String = nom.ifBlank { translate("troupeau.groupeSansNom") }
 }
 
+/** Ce qu'il faut renseigner pour qu'un groupe puisse être analysé. */
+enum class ManqueDeGroupe { ESPECE, POIDS }
+
+/** Ce qui manque au groupe ; sans [especeExigee] (ancien dossier), l'espèce de la fiche vaut pour lui. */
+fun TypeAnimalTroupeau.manques(especeExigee: Boolean = true): Set<ManqueDeGroupe> = buildSet {
+    if (especeExigee && especeEnum() == null) add(ManqueDeGroupe.ESPECE)
+    if (poids <= 0.0) add(ManqueDeGroupe.POIDS)
+}
+
 /** Espèce d'un groupe : la sienne, sinon celle enregistrée sur la fiche (anciens dossiers). */
 fun AnimalEv.especeDuGroupe(type: TypeAnimalTroupeau): Espece = type.especeEnum() ?: getEspece()
 

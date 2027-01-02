@@ -107,6 +107,7 @@ private fun afficherJs(etat: String): Unit = js(
         lien('connexion-guide-en-ligne', v.libelleGuideEnLigne, v.adresseGuideEnLigne);
         lien('connexion-telecharger', v.libelleTelecharger, v.adresseTelecharger);
         lien('connexion-acces-public', v.libelleAccesPublic, v.adresseAccesPublic);
+        lien('connexion-examen', v.libelleExamen, v.adresseExamen);
         lien('connexion-oubli', v.libelleMotDePasseOublie, v.adresseMotDePasseOublie);
         lien('connexion-cours', v.libelleCours, v.adresseCours);
         // Continuer avec Google / Apple : la page part chez le fournisseur (même onglet).

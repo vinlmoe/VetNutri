@@ -8,6 +8,7 @@ import fr.vetbrain.vetnutri_mp.Data.DossierNotation
 import fr.vetbrain.vetnutri_mp.Data.ExamCopyImportEntry
 import fr.vetbrain.vetnutri_mp.Data.ExamCopyImportSession
 import fr.vetbrain.vetnutri_mp.Data.ExamGrade
+import fr.vetbrain.vetnutri_mp.Data.ExamGradeDetail
 import fr.vetbrain.vetnutri_mp.Data.ExamGradingRuleSet
 import fr.vetbrain.vetnutri_mp.Data.FichierJson
 import fr.vetbrain.vetnutri_mp.Data.FlexibleCriterionRule
@@ -15,8 +16,11 @@ import fr.vetbrain.vetnutri_mp.Data.FlexibleMetricKind
 import fr.vetbrain.vetnutri_mp.Data.RationScope
 import fr.vetbrain.vetnutri_mp.Data.RuleSnapshotEntry
 import fr.vetbrain.vetnutri_mp.Data.StatistiquesNotes
+import fr.vetbrain.vetnutri_mp.Data.corrigerLesReponses
 import fr.vetbrain.vetnutri_mp.Data.decoderDossierNotation
 import fr.vetbrain.vetnutri_mp.Data.encoderDossierNotation
+import fr.vetbrain.vetnutri_mp.Data.estUnCasDe
+import fr.vetbrain.vetnutri_mp.Data.exerciceDuCas
 import fr.vetbrain.vetnutri_mp.Data.extraireEnregistrementJsonBin
 import fr.vetbrain.vetnutri_mp.Data.identifiantEtudiant
 import fr.vetbrain.vetnutri_mp.Data.identifiantsCopies
@@ -28,7 +32,9 @@ import fr.vetbrain.vetnutri_mp.Data.preparerCopieJson
 import fr.vetbrain.vetnutri_mp.Data.preparerCopieRemise
 import fr.vetbrain.vetnutri_mp.Data.remiseDeLAnimal
 import fr.vetbrain.vetnutri_mp.Data.statistiquesNotes
+import fr.vetbrain.vetnutri_mp.Data.tentativeDeLAnimal
 import fr.vetbrain.vetnutri_mp.Examens.ExamenEnLigne
+import fr.vetbrain.vetnutri_mp.Examens.ReponsesRendues
 import fr.vetbrain.vetnutri_mp.Examens.ServiceExamens
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Repository.AnimalRepository
@@ -142,14 +148,34 @@ class ExamGradingViewModel(
     /** Examen dont le barème et les notes sont en mémoire : le recharger effacerait les modifications. */
     private var examCharge: Pair<String, String>? = null
 
+    /** Questions et réponses des copies de l'examen chargé, par animal. */
+    private var reponses: Map<String, ReponsesRendues> = emptyMap()
+
+    private fun publierReponses(lues: Map<String, ReponsesRendues>) {
+        reponses = lues
+        compterLesPoints()
+    }
+
+    /** Points que peut rapporter une copie : ceux du barème et de ses questions. */
+    private fun compterLesPoints() {
+        val deCopies = reponses.values.map { r -> r.questions.sumOf { it.points } }
+        val deNotes = _grades.value.map { g -> g.detail.questionResults.sumOf { it.maxPoints } }
+        val questions = (deCopies + deNotes).maxOrNull() ?: 0.0
+        _pointsBareme.value = (_rule.value?.let(::pointsBareme) ?: 0.0) + questions
+    }
+
+    private fun noter(detail: ExamGradeDetail, bareme: ExamGradingRuleSet): Double =
+        noteAutomatique(pointsObtenus(detail), bareme, detail.questionResults.sumOf { it.maxPoints })
+
     private fun publierRegle(rule: ExamGradingRuleSet) {
         _rule.value = rule
-        _pointsBareme.value = pointsBareme(rule)
+        compterLesPoints()
         _statistiques.value = statistiquesNotes(_grades.value, rule)
     }
 
     private fun publierNotes(grades: List<ExamGrade>) {
         _grades.value = grades
+        compterLesPoints()
         _statistiques.value = statistiquesNotes(grades, _rule.value)
     }
 
@@ -230,7 +256,8 @@ class ExamGradingViewModel(
                     enregistreLeEpochMs = maintenantMs(),
                     examId = examId, exerciseId = exerciseId,
                     bareme = _rule.value, baremesPrecedents = _ruleSnapshotHistory.value,
-                    notes = _grades.value, sessionImport = _lastImportSession.value, copiesJson = copiesJson
+                    notes = _grades.value, sessionImport = _lastImportSession.value, copiesJson = copiesJson,
+                    reponses = reponses
                 )
             )
         }
@@ -257,6 +284,8 @@ class ExamGradingViewModel(
                 if (dossier.notes.isNotEmpty()) repository.saveGrades(dossier.notes)
                 dossier.baremesPrecedents.forEach { cache.ecrireVersion(it) }
                 dossier.sessionImport?.let { cache.ecrireSession(it) }
+                if (dossier.reponses.isNotEmpty())
+                    cache.ecrireReponses(dossier.examId, dossier.exerciseId, dossier.reponses)
                 // L'examen restauré devient l'examen courant, rechargé depuis la base
                 examCharge = null
                 choisirExamen(dossier.examId, dossier.exerciseId)
@@ -332,11 +361,15 @@ class ExamGradingViewModel(
         val copies = items.derniereParAnimal()
         // Clé d'enregistrement unique par copie, même sans numéro d'étudiant ou en doublon
         val identifiants = identifiantsCopies(copies.map { it.animalId to it.studentIdentifier })
-        val manuelles = _grades.value.associate { it.animalId to it.manualScore }
+        val precedentes = _grades.value.associateBy { it.animalId }
         val grades = copies.map { copie ->
-            val detail = evaluerCopie(bareme, copie)
-            val autoScore = noteAutomatique(pointsObtenus(detail), bareme)
-            val manuelle = manuelles[copie.animalId]
+            val precedente = precedentes[copie.animalId]
+            val dejaCorrigees = precedente?.detail?.questionResults.orEmpty()
+            val detail = evaluerCopie(bareme, copie).copy(
+                questionResults = reponses[copie.animalId]?.let { corrigerLesReponses(it, dejaCorrigees) } ?: dejaCorrigees
+            )
+            val autoScore = noter(detail, bareme)
+            val manuelle = precedente?.manualScore
             ExamGrade(
                 examId = examId,
                 exerciseId = exerciseId,
@@ -414,6 +447,21 @@ class ExamGradingViewModel(
         )
     }
 
+    /** Points donnés par l'enseignant à une réponse ; null : ceux du calcul. La note de la copie suit. */
+    fun noterLaReponse(studentId: String, questionId: String, points: Double?) {
+        val bareme = _rule.value ?: return
+        publierNotes(
+            _grades.value.map { note ->
+                if (note.studentId != studentId) return@map note
+                val detail = note.detail.copy(questionResults = note.detail.questionResults.map {
+                    if (it.id != questionId) it else it.copy(manualPoints = points?.coerceIn(0.0, it.maxPoints))
+                })
+                val auto = noter(detail, bareme)
+                note.copy(detail = detail, autoScore = auto, finalScore = note.manualScore ?: auto)
+            }
+        )
+    }
+
     fun saveGrades() {
         viewModelScope.launch {
             try {
@@ -429,7 +477,14 @@ class ExamGradingViewModel(
 
     fun loadGrades(examId: String, exerciseId: String) {
         viewModelScope.launch {
-            publierNotes(repository.getGrades(examId, exerciseId).sortedBy { it.animalName.lowercase() })
+            val notes = repository.getGrades(examId, exerciseId).sortedBy { it.animalName.lowercase() }
+            // Ensuite : elles arrivent peut-être du serveur pendant ce temps
+            val lues = cache.reponses(examId.trim(), exerciseId.trim())
+            // Un autre exercice a été choisi entre-temps (copies réparties par cas)
+            val courant = _exerciseIdCourant.value.trim()
+            if (courant.isNotEmpty() && !courant.equals(exerciseId.trim(), ignoreCase = true)) return@launch
+            publierReponses(lues)
+            publierNotes(notes)
         }
     }
 
@@ -617,13 +672,45 @@ class ExamGradingViewModel(
                     .filter { it.role in ROLES_ENSEIGNANT }
                     .sortedByDescending { it.id == espaceOuvertId }
                     .firstNotNullOfOrNull { ecole ->
-                        service.examens(ecole.id).firstOrNull {
-                            it.examCode.trim().equals(codeExamen, true) &&
-                                it.exerciseCode.trim().equals(codeExercice, true)
-                        }?.let { ExamenEnLigneTrouve(ecole.id, ecole.name, it, ecole.id == espaceOuvertId) }
+                        val examens = service.examens(ecole.id).filter { it.examCode.trim().equals(codeExamen, true) }
+                        // Un des cas d'un examen qui en a plusieurs : son exercice porte leur numéro
+                        (examens.firstOrNull { it.exerciseCode.trim().equals(codeExercice, true) }
+                            ?: examens.firstOrNull { estUnCasDe(codeExercice, it.exerciseCode.trim()) })
+                            ?.let { ExamenEnLigneTrouve(ecole.id, ecole.name, it, ecole.id == espaceOuvertId) }
                     }
             }
+            val trouve = _examenEnLigne.value?.takeIf { it.dansEspaceOuvert && it.examen.submissions > 0 } ?: return@launch
+            suivre(_operationEnLigne, "notation.enLigne.erreur") { retrouverLesReponses(service, trouve, codeExamen, codeExercice) }
         }
+    }
+
+    /**
+     * Relit les réponses des copies déjà dans la base, si cet appareil ne les a pas : copies chargées sur un autre, ou
+     * version web rouverte. Sans elles, les questions manqueraient à la note.
+     */
+    private suspend fun retrouverLesReponses(
+        service: ServiceExamens, trouve: ExamenEnLigneTrouve, examId: String, exerciseId: String
+    ) {
+        if (cache.reponses(examId, exerciseId).isNotEmpty()) return
+        val animaux = animalRepository?.getAllAnimals().orEmpty()
+            .associateBy({ remiseDeLAnimal(it.uuid) to tentativeDeLAnimal(it.uuid) }, { it.uuid })
+        service.reponsesRemises(trouve.ecoleId, trouve.examen.id)
+            .groupBy { exerciceDuCas(exerciceDeLExamen(trouve, exerciseId), it.caseNumber) }
+            .forEach { (exercice, copies) ->
+                val lues = copies.mapNotNull { c ->
+                    val reponses = c.answers ?: return@mapNotNull null
+                    animaux[c.id to c.attempt]?.let { it to reponses }
+                }.toMap()
+                if (lues.isEmpty()) return@forEach
+                cache.ecrireReponses(examId, exercice, lues)
+                if (exercice.equals(_exerciseIdCourant.value.trim(), ignoreCase = true)) publierReponses(lues)
+            }
+    }
+
+    /** Exercice de l'examen, sans le numéro de cas que porte peut-être [exerciseId]. */
+    private fun exerciceDeLExamen(trouve: ExamenEnLigneTrouve, exerciseId: String): String {
+        val codeDuServeur = trouve.examen.exerciseCode.trim()
+        return if (estUnCasDe(exerciseId, codeDuServeur)) codeDuServeur else exerciseId
     }
 
     /** L'examen en ligne trouvé, si son école est l'espace ouvert ; sinon l'utilisateur en est averti. */
@@ -638,7 +725,8 @@ class ExamGradingViewModel(
     /**
      * Charge les copies remises de l'examen en ligne dans la base (comme le lot JSON) : chaque copie
      * est rattachée à l'examen sous des identifiants propres à sa remise ([preparerCopieRemise]) ;
-     * une copie déjà chargée n'est pas réécrite, celle d'une remise précédente est retirée.
+     * une copie déjà chargée n'est pas réécrite, celle d'une remise précédente est retirée. Si l'examen a
+     * plusieurs cas, chacun devient un exercice ([exerciceDuCas]), avec son barème ; le premier est choisi.
      */
     fun chargerCopiesEnLigne(service: ServiceExamens, onCompleted: (() -> Unit)? = null) {
         val trouve = examenDeLEspaceOuvert() ?: return
@@ -651,6 +739,8 @@ class ExamGradingViewModel(
             val animauxParId = animalRepository?.getAllAnimals().orEmpty().associateBy { it.uuid }
             val animauxParRemise = animauxParId.values.groupBy { remiseDeLAnimal(it.uuid) }
             var dejaChargees = 0
+            val exercice = exerciceDeLExamen(trouve, exerciseId)
+            val reponsesParExercice = mutableMapOf<String, MutableMap<String, ReponsesRendues>>()
             val session = importerUneAUne(
                 copies,
                 ExamCopyImportSession(
@@ -666,7 +756,8 @@ class ExamGradingViewModel(
                 nom = { identifiantEtudiant(it) }
             ) { copie, entree ->
                 val (alimentsConnus, referencesConnues) = fichesRecues.dejaConnues(copie.copy)
-                val prete = preparerCopieRemise(copie, examId, exerciseId, alimentsConnus, referencesConnues)
+                val exerciceDeLaCopie = exerciceDuCas(exercice, copie.caseNumber)
+                val prete = preparerCopieRemise(copie, examId, exerciceDeLaCopie, alimentsConnus, referencesConnues)
                 prete.erreur?.let { error(it) }
                 if (prete.animalId in animauxParId) dejaChargees++
                 else {
@@ -674,6 +765,9 @@ class ExamGradingViewModel(
                     // Remise précédente du même étudiant : retirée une fois la nouvelle importée
                     animauxParRemise[copie.id].orEmpty().forEach { animalRepository?.deleteAnimal(it) }
                 }
+                val reponsesDeLExercice = reponsesParExercice.getOrPut(exerciceDeLaCopie) { mutableMapOf() }
+                if (copie.answers != null && prete.animalId != null)
+                    reponsesDeLExercice[prete.animalId] = copie.answers
                 journaliser(
                     translate("notation.enLigne.copieChargee", identifiantEtudiant(copie), copie.attempt.toString())
                 )
@@ -683,6 +777,13 @@ class ExamGradingViewModel(
                 "notation.enLigne.chargementTermine",
                 session.successCount.toString(), session.errorCount.toString(), dejaChargees.toString()
             )
+            reponsesParExercice.forEach { (ex, lues) -> cache.ecrireReponses(examId, ex, lues) }
+            reponsesParExercice[exerciseId]?.let(::publierReponses)
+            val exercices = reponsesParExercice.keys.sortedBy { it.substringAfterLast('-').toIntOrNull() ?: 0 }
+            if (exercices.isNotEmpty() && exerciseId !in exercices) {
+                choisirExamen(examId, exercices.first())
+                _message.value = _message.value + " " + translate("notation.enLigne.parCas", exercices.joinToString(", "))
+            }
             onCompleted?.invoke()
         }
     }
@@ -727,9 +828,13 @@ class ExamGradingViewModel(
         val bilan =
             if (ouvert) translate("notation.enLigne.notesEnregistreesExamenOuvert", enregistrees.saved.toString())
             else translate("notation.enLigne.notesPubliees", notes.size.toString())
-        _message.value =
-            if (enregistrees.outdated == 0) bilan
-            else "$bilan ${translate("notation.enLigne.notesPerimees", enregistrees.outdated.toString())}"
+        // Autre cas de l'examen, ou copies chargées avant les dernières remises
+        val sansNote = examen.submissions - examen.results
+        _message.value = listOfNotNull(
+            bilan,
+            enregistrees.outdated.takeIf { it > 0 }?.let { translate("notation.enLigne.notesPerimees", it.toString()) },
+            sansNote.takeIf { it > 0 }?.let { translate("notation.enLigne.copiesSansNote", it.toString()) }
+        ).joinToString(" ")
         return examen
     }
 

@@ -3,13 +3,18 @@ package fr.vetbrain.vetnutri_mp.Repository
 import fr.vetbrain.vetnutri_mp.Data.ExamCopyImportSession
 import fr.vetbrain.vetnutri_mp.Data.RuleSnapshotEntry
 import fr.vetbrain.vetnutri_mp.Data.jsonNotation
+import fr.vetbrain.vetnutri_mp.Examens.ReponsesRendues
 import fr.vetbrain.vetnutri_mp.PlatformFile.PlatformFile
 import fr.vetbrain.vetnutri_mp.Service.FileService
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 
 private const val ORIGINE = "CacheNotation"
 private const val HISTORIQUE_MAX = 20
+private const val REPONSES = "reponses.json"
+private val lecteurReponses = MapSerializer(String.serializer(), ReponsesRendues.serializer())
 private const val PREFIXE_SESSION = "import_session_"
 private const val DERNIERE_SESSION = "import_session.json"
 private const val PREFIXE_VERSION = "rule_snapshot_"
@@ -17,6 +22,9 @@ private val INTERDITS_DANS_UN_NOM = Regex("[^a-zA-Z0-9._-]")
 
 /** Fichiers d'une notation gardés sur l'appareil, par examen : imports, versions du barème et copies téléchargées. */
 internal class CacheNotation(private val fichiers: FileService) {
+
+    /** Réponses déjà lues : la version web n'a pas de fichiers. */
+    private val enMemoire = mutableMapOf<Pair<String, String>, Map<String, ReponsesRendues>>()
 
     private fun nomSur(texte: String) = texte.replace(INTERDITS_DANS_UN_NOM, "_")
 
@@ -98,6 +106,16 @@ internal class CacheNotation(private val fichiers: FileService) {
     suspend fun versions(examId: String, exerciseId: String): List<RuleSnapshotEntry> =
         historique(examId, exerciseId, PREFIXE_VERSION, RuleSnapshotEntry.serializer()) { it.savedAtEpochMs }
             .map { it.second }
+
+    /** Questions et réponses des copies remises en ligne, par animal importé. */
+    suspend fun ecrireReponses(examId: String, exerciseId: String, reponses: Map<String, ReponsesRendues>) {
+        enMemoire[examId to exerciseId] = reponses
+        ecrire(fichier(dossierExamen(examId, exerciseId), REPONSES), jsonNotation.encodeToString(lecteurReponses, reponses))
+    }
+
+    suspend fun reponses(examId: String, exerciseId: String): Map<String, ReponsesRendues> =
+        enMemoire[examId to exerciseId] ?: fichier(dossierExamen(examId, exerciseId), REPONSES).takeIf { fichiers.fileExists(it) }
+            ?.let { lire(it, lecteurReponses) }.orEmpty()
 
     /** Dossier des copies téléchargées de l'examen. */
     suspend fun dossierCopies(examId: String, exerciseId: String): PlatformFile =

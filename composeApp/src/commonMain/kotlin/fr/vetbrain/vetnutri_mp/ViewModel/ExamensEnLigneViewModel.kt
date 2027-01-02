@@ -70,8 +70,11 @@ data class EcranExamens(
  * service du compte connecté (null sans compte : fonction indisponible).
  */
 class ExamensEnLigneViewModel(
-    fournisseur: suspend () -> ServiceExamens?,
-    dispatcher: CoroutineDispatcher = AppDispatchers.Main,
+    private val fournisseur: suspend () -> ServiceExamens?,
+    private val dispatcher: CoroutineDispatcher = AppDispatchers.Main,
+    /** Fiches où choisir le cas d'une épreuve sans compte ; null : épreuves non proposées. */
+    private val cas: CasDeLaBase? = null,
+    private val site: () -> String = { "" },
     /** Écrit l'archive (boîte « Enregistrer sous » ou téléchargement) ; faux : abandonné. */
     private val enregistrerZip: suspend (contenu: ByteArray, nomFichier: String) -> Boolean = ::exporterZip
 ) : ServeurViewModel<ServiceExamens, EcranExamens>(EcranExamens(), "ExamensEnLigne", fournisseur, dispatcher) {
@@ -79,6 +82,17 @@ class ExamensEnLigneViewModel(
     override fun EcranExamens.enCours() = copy(disponible = true, chargement = true, erreur = null)
     override fun EcranExamens.echec(e: Exception) = copy(erreur = translate("examens.erreur", e.messageLisible()))
     override fun EcranExamens.termine() = copy(chargement = false)
+
+    /** Épreuve sans compte de l'[examen], en salle surveillée ; null si elle n'est pas proposée ici. */
+    fun session(examen: ExamenEnLigne): SessionExamenViewModel? {
+        val ecole = _ecran.value.ecoleId
+        if (cas == null || ecole == null) return null
+        return SessionExamenViewModel(
+            fournisseur, ecole, examen.id, cas, site, apresRamassage = { charger() }, dispatcher = dispatcher
+        )
+    }
+
+    val epreuvesPossibles: Boolean get() = cas != null
 
     fun effacerMessage() = _ecran.update { it.copy(message = null, erreur = null) }
 
@@ -260,6 +274,6 @@ class ExamensEnLigneViewModel(
     private companion object {
         /** Colonnes de la liste des copies, dans l'ordre de [ArchiveCopies]. */
         val COLONNES_ARCHIVE =
-            listOf("fichier", "etudiant", "courriel", "numero", "animal", "remise", "date", "note", "bareme")
+            listOf("fichier", "etudiant", "courriel", "numero", "animal", "remise", "date", "note", "bareme", "cas")
     }
 }

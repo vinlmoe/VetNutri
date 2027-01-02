@@ -1,5 +1,7 @@
 package fr.vetbrain.vetnutri_mp.Data
 
+import fr.vetbrain.vetnutri_mp.Enumer.Nutrient
+import fr.vetbrain.vetnutri_mp.Enumer.NutrientMain
 import fr.vetbrain.vetnutri_mp.Utils.genUUID
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -59,9 +61,26 @@ fun quantitesCouvrantLeBesoin(ration: Ration, energieApportee: Double, besoin: D
     return rationAjusteeTroupeau(ration, facteur).alimentMutableList
 }
 
-/** Couverture assez éloignée du besoin pour que les alertes sur les nutriments traduisent surtout l'énergie. */
-fun energieLoinDuBesoin(energieApportee: Double, pourcentageCouverture: Double): Boolean =
-        energieApportee > 0.0 && pourcentageCouverture > 0.0 && pourcentageCouverture !in 80.0..120.0
+/** Énergie si loin du besoin qu'elle explique une partie des alertes : les manques, ou les excès. */
+enum class EcartEnergie {
+    INSUFFISANTE, EXCESSIVE;
+
+    /**
+     * Vrai si cet écart peut expliquer l'alerte [conformite] sur [nutriment] : trop peu de ration, des manques ; trop,
+     * des excès. Un rapport (Ca/P…) ne dépend pas de la quantité, et l'énergie n'explique pas sa propre alerte.
+     */
+    fun explique(conformite: ConformiteResult, nutriment: Nutrient): Boolean =
+        nutriment != NutrientMain.ENERGIE && !estNutrimentAnalysisRatio(nutriment) &&
+            conformite.carence == (this == INSUFFISANTE)
+}
+
+/** Écart de l'énergie au besoin s'il dépasse 20 % ; null sinon, ou si la ration est vide ou le besoin inconnu. */
+fun ecartEnergie(energieApportee: Double, pourcentageCouverture: Double): EcartEnergie? = when {
+    energieApportee <= 0.0 || pourcentageCouverture <= 0.0 -> null
+    pourcentageCouverture < 80.0 -> EcartEnergie.INSUFFISANTE
+    pourcentageCouverture > 120.0 -> EcartEnergie.EXCESSIVE
+    else -> null
+}
 
 /**
  * Quantité suivante (g) des boutons − et + : au gramme sous 20 g, par 5 g sous 100 g, par 10 g au-delà,

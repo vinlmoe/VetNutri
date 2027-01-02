@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.CenteredMessage
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Data.BaseQuantite
 import fr.vetbrain.vetnutri_mp.Data.EquationSource
 import fr.vetbrain.vetnutri_mp.Data.Ration
@@ -62,6 +63,7 @@ fun AnalyseQuantitativeRationSection(
     onVoirApports: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tactile = !isLargeView || LocalEcranTactile.current
     var mode by remember { mutableStateOf(RationNutrientQuantityMode.PER_100G_RATION) }
     var tousLesNutriments by remember { mutableStateOf(false) }
     val valeurs by produceState<Map<String, ValeurNutritionnelle>?>(
@@ -102,7 +104,7 @@ fun AnalyseQuantitativeRationSection(
                     horizontalArrangement = Arrangement.spacedBy(AppSizes.paddingXSmall)
                 ) {
                     ChoixDuMode(mode) { mode = it }
-                    BasculeTousLesNutriments(tousLesNutriments, tactile = !isLargeView, couleur = CouleurComposition) {
+                    BasculeTousLesNutriments(tousLesNutriments, tactile = tactile, couleur = CouleurComposition) {
                         tousLesNutriments = it
                     }
                 }

@@ -162,7 +162,7 @@ Avec 380 g de l’aliment, l’onglet **Rations** se présente ainsi.
 
 ### Interpréter le résultat
 
-La couverture énergétique n’est que de 56 % : 380 g apportent 971 kcal/j pour un besoin de 1749 kcal/j. Le bandeau le dit, et les alertes des nutriments sont estompées tant que l’énergie n’est pas corrigée : presque toutes viennent de ce manque d’énergie.
+La couverture énergétique n’est que de 56 % : 380 g apportent 971 kcal/j pour un besoin de 1749 kcal/j. Le bandeau le dit, et les **manques** sont affichés en couleur plus pâle tant que l’énergie n’est pas corrigée : la plupart en viennent. Un **excès** garde sa couleur vive, car donner plus de cette ration l’aggraverait. C’est l’inverse quand l’énergie dépasse 120 % du besoin.
 
 > **Pourquoi ?**
 >
@@ -222,7 +222,7 @@ L’interrupteur **Cartes** / **Bullet** du panneau **Apports** affiche la compo
 > **Objectif :** remettre au propriétaire une ration claire et des conseils.
 
 1.  Ouvrez l’onglet **Ordonnance**.
-2.  Cochez la ou les rations à prescrire **①**.
+2.  Vérifiez la ou les rations à prescrire **①** : les rations proposées sont cochées d’office, la ration actuelle ne l’est pas. Si aucune ne l’est, le bas de l’écran le signale.
 3.  Ajoutez des conseils de la bibliothèque ou rédigez une **Nouvelle section** **②**.
 4.  Complétez le compte rendu **③** : anamnèse, examen clinique, facteur nutritionnel clé, texte additionnel.
 5.  Utilisez les boutons du bas **④** : **Copier le compte rendu** (pour le coller dans votre logiciel), **Aperçu du compte rendu**, **Prévisualiser l’ordonnance**.

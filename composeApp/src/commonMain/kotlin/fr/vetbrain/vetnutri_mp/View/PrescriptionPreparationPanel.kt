@@ -163,6 +163,7 @@ fun PrescriptionPreparationPanel(
                     rations.count { it.uuid in selectedRationIds }.toString(),
                     (selectedConseils.size + localSections.size).toString()
                 ),
+                sansRation = rations.isNotEmpty() && rations.none { it.uuid in selectedRationIds },
                 ordonnanceActive = consultation != null,
                 onCopyCompteRendu = onCopyCompteRendu,
                 onPreviewCompteRendu = onPreviewCompteRendu,
@@ -407,6 +408,8 @@ private fun ChampCompteRendu(libelle: String, valeur: String, onChange: (String)
 private fun BarreActions(
     large: Boolean,
     resume: String,
+    /** Aucune ration cochée alors qu'il y en a : le dire avant l'aperçu. */
+    sansRation: Boolean,
     ordonnanceActive: Boolean,
     onCopyCompteRendu: () -> Unit,
     onPreviewCompteRendu: () -> Unit,
@@ -414,9 +417,9 @@ private fun BarreActions(
 ) = Surface(elevation = 8.dp, color = MaterialTheme.colors.surface) {
     @Composable
     fun Resume(modifier: Modifier) = Text(
-        resume,
+        if (sansRation) translate("ordonnance.aucuneRationCochee") else resume,
         modifier,
-        MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
+        if (sansRation) MaterialTheme.colors.error else MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
         style = if (large) MaterialTheme.typography.body2 else MaterialTheme.typography.caption
     )
 

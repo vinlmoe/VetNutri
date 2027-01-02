@@ -1,5 +1,6 @@
 package fr.vetbrain.vetnutri_mp.Data
 
+import fr.vetbrain.vetnutri_mp.Examens.ReponsesRendues
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
 import fr.vetbrain.vetnutri_mp.Utils.arrondirA
@@ -74,11 +75,11 @@ fun pointsBareme(rule: ExamGradingRuleSet): Double = criteresBareme(rule).sumOf 
 
 /**
  * Note automatique à partir des points obtenus : ramenée à la note maximale si le barème est
- * proportionnel, sinon plafonnée à cette note. Arrondie au centième.
+ * proportionnel, sinon plafonnée à cette note. Arrondie au centième. [pointsDesQuestions] s'ajoutent au total du barème.
  */
-fun noteAutomatique(pointsObtenus: Double, rule: ExamGradingRuleSet): Double {
+fun noteAutomatique(pointsObtenus: Double, rule: ExamGradingRuleSet, pointsDesQuestions: Double = 0.0): Double {
     val max = rule.autoScoreMax.coerceAtLeast(0.0)
-    val total = pointsBareme(rule)
+    val total = pointsBareme(rule) + pointsDesQuestions
     val brute = if (rule.notationProportionnelle && total > 0.0) pointsObtenus * max / total else pointsObtenus
     return arrondirA(brute.coerceIn(0.0, max), 2)
 }
@@ -222,7 +223,9 @@ data class DossierNotation(
     val notes: List<ExamGrade> = emptyList(),
     val sessionImport: ExamCopyImportSession? = null,
     /** Export API des copies (ApiEnvelope en JSON), null si les copies ne sont pas incluses. */
-    val copiesJson: String? = null
+    val copiesJson: String? = null,
+    /** Questions et réponses, par animal importé. */
+    val reponses: Map<String, ReponsesRendues> = emptyMap()
 )
 
 /** JSON des fichiers de notation : dossier, sessions d'import et versions du barème. */

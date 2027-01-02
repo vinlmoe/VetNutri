@@ -1,5 +1,7 @@
 package fr.vetbrain.vetnutri_mp.Data
 
+import fr.vetbrain.vetnutri_mp.Enumer.NutrientAnalysis
+import fr.vetbrain.vetnutri_mp.Enumer.NutrientMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,10 +69,24 @@ class AnnulationRationTest {
 
     @Test
     fun bandeauSeulementLoinDuBesoin() {
-        assertTrue(energieLoinDuBesoin(336.0, 17.0))
-        assertTrue(energieLoinDuBesoin(3000.0, 130.0))
-        assertFalse(energieLoinDuBesoin(1900.0, 95.0))
-        assertFalse(energieLoinDuBesoin(0.0, 0.0), "ration vide ou besoin inconnu")
+        assertEquals(EcartEnergie.INSUFFISANTE, ecartEnergie(336.0, 17.0))
+        assertEquals(EcartEnergie.EXCESSIVE, ecartEnergie(3000.0, 130.0))
+        assertNull(ecartEnergie(1900.0, 95.0))
+        assertNull(ecartEnergie(0.0, 0.0), "ration vide ou besoin inconnu")
+    }
+
+    /** Une ration trop petite n'explique pas un excès, ni une ration trop grande un manque. */
+    @Test
+    fun energie_nExpliqueQueLesAlertesDeSonSens() {
+        val manque = ConformiteResult(ConformiteStatus.CARENCE, isCritical = true, description = "")
+        val exces = ConformiteResult(ConformiteStatus.EXCES, isCritical = true, description = "")
+        val proteine = NutrientMain.PROTEINE
+        assertTrue(EcartEnergie.INSUFFISANTE.explique(manque, proteine))
+        assertFalse(EcartEnergie.INSUFFISANTE.explique(exces, proteine))
+        assertTrue(EcartEnergie.EXCESSIVE.explique(exces, proteine))
+        assertFalse(EcartEnergie.EXCESSIVE.explique(manque, proteine))
+        assertFalse(EcartEnergie.INSUFFISANTE.explique(manque, NutrientMain.ENERGIE), "l'énergie elle-même")
+        assertFalse(EcartEnergie.INSUFFISANTE.explique(manque, NutrientAnalysis.PartFourrage), "un rapport")
     }
 
     @Test

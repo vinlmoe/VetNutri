@@ -94,7 +94,10 @@ enum class AnimalDetailSection {
 
     /** Analyse graphique d'une sélection d'aliments. */
     GRAPHIQUE_ALIMENTS,
-    EXPORT
+    EXPORT,
+
+    /** Questions d'une épreuve, ou sa correction : seulement si l'écran les donne. */
+    QUESTIONS
 }
 
 /**
@@ -204,6 +207,9 @@ class AnimalDetailViewModel(
 
     /** Enregistrement du formulaire plein écran en cours : un second appui ne le relance pas. */
     private var enregistrementEnCours = false
+
+    /** Une modification affichée n'est pas encore écrite. */
+    val enregistrementsEnCours: Boolean get() = enregistrementsPrevus > 0 || enregistrementEnCours
 
     /** Consultation sélectionnée avant la création d'un brouillon : on y revient en cas d'annulation. */
     private var consultationAvantBrouillon: String? = null
@@ -559,19 +565,24 @@ class AnimalDetailViewModel(
     /** Enregistre les modifications d'identité de la fiche affichée (consultations gardées). */
     fun updateAnimal(updatedAnimal: AnimalEv) {
         if (!ecritureAutorisee()) return
+        enregistrementsPrevus++
         viewModelScope.lancerEcriture {
-            val enregistre = enregistrerAnimal(
-                _animal.value?.let { updatedAnimal.copy(uuid = it.uuid, consultations = it.consultations) }
-                    ?: updatedAnimal
-            )
-            // Espèce changée : les aliments proposés à l'ajout suivent la nouvelle
-            val filtreEspece = filtresAjoutAliment(enregistre).selectedEspece
-            if (_animal.value?.let { filtresAjoutAliment(it).selectedEspece } != filtreEspece) {
-                _addAlimentFilters.update { it.copy(selectedEspece = filtreEspece) }
+            try {
+                val enregistre = enregistrerAnimal(
+                    _animal.value?.let { updatedAnimal.copy(uuid = it.uuid, consultations = it.consultations) }
+                        ?: updatedAnimal
+                )
+                // Espèce changée : les aliments proposés à l'ajout suivent la nouvelle
+                val filtreEspece = filtresAjoutAliment(enregistre).selectedEspece
+                if (_animal.value?.let { filtresAjoutAliment(it).selectedEspece } != filtreEspece) {
+                    _addAlimentFilters.update { it.copy(selectedEspece = filtreEspece) }
+                }
+                _animal.value = enregistre
+                // Troupeau : types modifiés (ou passage individu ↔ troupeau)
+                rafraichirTroupeau()
+            } finally {
+                enregistrementsPrevus--
             }
-            _animal.value = enregistre
-            // Troupeau : types modifiés (ou passage individu ↔ troupeau)
-            rafraichirTroupeau()
         }
     }
 

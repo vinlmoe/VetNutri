@@ -37,6 +37,7 @@ import fr.vetbrain.vetnutri_mp.Components.DialogueDate
 import fr.vetbrain.vetnutri_mp.Components.ErreurDeChamp
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
 import fr.vetbrain.vetnutri_mp.Data.ExamSession
+import fr.vetbrain.vetnutri_mp.Data.manques
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.Sex
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Animal
@@ -51,6 +52,7 @@ import fr.vetbrain.vetnutri_mp.Utils.aujourdhui
 import fr.vetbrain.vetnutri_mp.Utils.enTexte
 import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.ViewModel.CreateAnimalViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.ESPECE_DE_DEPART
 
 /**
  * Création d'un animal ou d'un troupeau ; [onAnimalCreated] une fois la fiche enregistrée. Pendant un examen, le numéro
@@ -66,6 +68,7 @@ fun CreateAnimalView(
     val animal by viewModel.animal.collectAsState()
     val enregistre by viewModel.saveSuccess.collectAsState()
     val nomManquant by viewModel.nomManquant.collectAsState()
+    val groupesIncomplets by viewModel.groupesIncomplets.collectAsState()
     var exerciceManquant by remember { mutableStateOf(false) }
     // Ordre des champs au clavier (Entrée passe au suivant)
     val focusExercice = remember { FocusRequester() }
@@ -112,7 +115,9 @@ fun CreateAnimalView(
             SelecteurIndividuTroupeau(
                 estTroupeau = animal.estTroupeau,
                 onChange = { troupeau ->
-                    val groupes = animal.typesTroupeau ?: typesTroupeauParDefaut(animal.getEspece())
+                    // L'espèce de départ n'est pas un choix : le groupe doit dire la sienne
+                    val groupes = animal.typesTroupeau
+                        ?: typesTroupeauParDefaut(animal.getEspece().takeIf { it != ESPECE_DE_DEPART })
                     viewModel.updateAnimal(animal.copy(typesTroupeau = groupes.takeIf { troupeau }))
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -155,7 +160,8 @@ fun CreateAnimalView(
             else EditeurTypesTroupeau(
                 types = types,
                 onChange = { viewModel.updateAnimal(animal.copy(typesTroupeau = it.toMutableList())) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                manques = { if (groupesIncomplets) it.manques() else emptySet() }
             )
             ChampTexte(
                 value = animal.summary,

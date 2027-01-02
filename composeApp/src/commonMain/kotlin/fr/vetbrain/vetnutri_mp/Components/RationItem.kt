@@ -43,7 +43,7 @@ import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Ration as RationKey
 /**
  * Une ration de la liste, ou une étape de plan évolutif ([estEtape]) rangée sous elle, sans coefficient. Une action
  * null n'est pas proposée ; [lectureSeule] (cas reçu, copie notée) ne garde que la synthèse du plan ; [tactile]
- * (téléphone) range les actions, en toutes lettres, dans un seul bouton de 48 dp.
+ * (écran touché du doigt) range les actions, en toutes lettres, dans un seul bouton de 48 dp.
  */
 @Composable
 fun RationItem(
@@ -88,6 +88,8 @@ fun RationItem(
     if (tactile) MenuActions(actions.map { it.first })
     else Row(horizontalArrangement = Arrangement.spacedBy(AppSizes.paddingXSmall)) {
         actions.forEach { (action, couleur) ->
+            // À l'écart : un clic à côté de « Modifier » ne supprime pas
+            if (action.danger) Spacer(Modifier.width(AppSizes.paddingMedium))
             IconButton(onClick = action.action, modifier = Modifier.size(AppSizes.iconSizeSmall)) {
                 Icon(action.icone, contentDescription = action.libelle, tint = couleur)
             }

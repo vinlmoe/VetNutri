@@ -110,7 +110,7 @@ fun PanneauTroupeauConsultation(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = translate("troupeau.troupeauEffectif", types.effectif(c).toString()),
+                        text = translate("troupeau.troupeauEffectif", texteNbAnimaux(types.effectif(c))),
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = VetNutriColors.Primary,

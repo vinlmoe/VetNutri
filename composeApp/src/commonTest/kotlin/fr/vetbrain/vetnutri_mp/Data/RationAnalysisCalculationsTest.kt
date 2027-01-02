@@ -51,8 +51,8 @@ class RationAnalysisCalculationsTest {
         assertEquals(600.0, bilan.besoinTotal)
         assertEquals(100.0, bilan.couverture, 1e-9)
         assertEquals(1.5, bilan.kObserve, 1e-9)
-        assertFalse(bilan.loinDuBesoin)
-        assertTrue(bilan.copy(energieApportee = 700.0 * 1.1).loinDuBesoin)
+        assertNull(bilan.ecartEnergie)
+        assertEquals(EcartEnergie.EXCESSIVE, bilan.copy(energieApportee = 700.0 * 1.1).ecartEnergie)
     }
 
     @Test
@@ -60,6 +60,6 @@ class RationAnalysisCalculationsTest {
         val bilan = BilanEnergetique(null, energieAdditionnelle = 0.0, energieApportee = 600.0, kCalcule = 1.0)
         assertNull(bilan.besoinTotal)
         assertEquals(0.0, bilan.couverture)
-        assertFalse(bilan.loinDuBesoin)
+        assertNull(bilan.ecartEnergie)
     }
 }

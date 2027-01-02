@@ -22,6 +22,7 @@ import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
@@ -62,10 +63,7 @@ import fr.vetbrain.vetnutri_mp.Theme.VetNutriTheme
 import fr.vetbrain.vetnutri_mp.Utils.dateHeureIsoLisible
 import fr.vetbrain.vetnutri_mp.ViewModel.AccesVisiteurViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailSection
-import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.FicheDuVisiteur
-import fr.vetbrain.vetnutri_mp.ViewModel.PrevisionPoidsViewModel
-import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.rememberViewModel
 
 /**
@@ -74,7 +72,14 @@ import fr.vetbrain.vetnutri_mp.ViewModel.rememberViewModel
  * Elle ne reçoit que le [lecteur] des accès publics. La quitter ([onQuitter]) recharge la page.
  */
 @Composable
-fun AppVisiteur(lecteur: LecteurAccesPublic, codeInitial: String?, onCode: (String) -> Unit, onQuitter: () -> Unit) {
+fun AppVisiteur(
+    lecteur: LecteurAccesPublic,
+    codeInitial: String?,
+    onCode: (String) -> Unit,
+    onQuitter: () -> Unit,
+    /** Va copier les fiches dans l'espace d'un compte, avec ce code. */
+    onCopier: (code: String) -> Unit = {}
+) {
     val pile = remember { PileRetour() }
     EcouterRetourSysteme(pile.taille) { pile.revenir() }
     CompositionLocalProvider(LocalPileRetour provides pile, LocalModeEnLigne provides true) {
@@ -89,8 +94,10 @@ fun AppVisiteur(lecteur: LecteurAccesPublic, codeInitial: String?, onCode: (Stri
                     acces == null ->
                         SaisieDuCode(codeInitial, ecran.chargement, ecran.erreur, { viewModel.ouvrir(it) }, onQuitter)
                     fiche != null -> key(fiche) { FicheVisiteur(acces, fiche, viewModel::fermerFiche) }
-                    else ->
-                        ListeVisiteur(acces, ecran.ouverture, ecran.erreur, { viewModel.ouvrirFiche(it) }, onQuitter)
+                    else -> ListeVisiteur(
+                        acces, ecran.ouverture, ecran.erreur, { viewModel.ouvrirFiche(it) },
+                        onCopier = { ecran.code?.let(onCopier) }, onQuitter = onQuitter
+                    )
                 }
             }
             UserErrorDialog()
@@ -98,9 +105,9 @@ fun AppVisiteur(lecteur: LecteurAccesPublic, codeInitial: String?, onCode: (Stri
     }
 }
 
-/** Colonne centrée et en-tête communs aux pages du visiteur. */
+/** Colonne centrée et en-tête communs aux pages ouvertes sans compte. */
 @Composable
-private fun PageVisiteur(titre: String, contenu: @Composable () -> Unit) {
+internal fun PageVisiteur(titre: String, contenu: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppSizes.paddingMedium),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -158,6 +165,7 @@ private fun ListeVisiteur(
     ouverture: String?,
     erreur: String?,
     onOuvrir: (FicheDAcces) -> Unit,
+    onCopier: () -> Unit,
     onQuitter: () -> Unit
 ) {
     PageVisiteur(translate(if (acces.book) "tp.visite.livre.titre" else "tp.visite.titre")) {
@@ -189,6 +197,14 @@ private fun ListeVisiteur(
                 }
             }
         }
+        if (acces.files.any { it.correction }) Text(
+            translate(if (acces.corrections) "td.corriges.visibles" else "td.corriges.attente"),
+            style = MaterialTheme.typography.body2
+        )
+        if (acces.files.isNotEmpty() && !acces.book) Column {
+            OutlinedButton(onClick = onCopier) { Text(translate("td.copier")) }
+            TexteDiscret(translate("td.copier.compte"))
+        }
         val echeance = acces.expiresAt?.let { translate("tp.visite.jusquau", dateHeureIsoLisible(it)) }
         TexteDiscret(listOfNotNull(translate("tp.visite.lectureSeule"), echeance).joinToString(" "))
         TextButton(onClick = onQuitter) { Text(translate("tp.visite.quitter")) }
@@ -197,64 +213,40 @@ private fun ListeVisiteur(
 
 /**
  * Fiche ouverte : la fiche animal de l'application, en lecture seule, sur les données en mémoire de
- * cette fiche. Ni session ([fr.vetbrain.vetnutri_mp.Components.LocalSynchronisation] reste null), ni
- * outil de documents, ni export.
+ * cette fiche, et son corrigé s'il est montré ([FicheEnMemoire]). Aucune session :
+ * [fr.vetbrain.vetnutri_mp.Components.LocalSynchronisation] reste null.
  */
 @Composable
 private fun FicheVisiteur(acces: AccesVisite, fiche: FicheDuVisiteur, onRetour: () -> Unit) {
-    val d = fiche.donnees
-    val detail = rememberViewModel(d) {
-        AnimalDetailViewModel(
-            d.consultations, d.animaux, d.referentiels, d.preferences, d.aliments, d.equations, d.recettes, d.conseils
-        )
-    }
-    val reglages = rememberViewModel(d) {
-        SettingsViewModel(
-            animalRepository = d.animaux,
-            foodRepository = d.aliments,
-            recipeRepository = d.recettes,
-            referenceEvRepository = d.referentiels,
-            equationRepository = d.equations,
-            biblioRefRepository = d.bibliographie,
-            consultationRepository = d.consultations,
-            conseilRepository = d.conseils,
-            preferencesRepository = d.preferences
-        )
-    }
-    val prevision = rememberViewModel(d) {
-        PrevisionPoidsViewModel(
-            lireReference = { d.referentiels.getReferenceEvById(it) },
-            equations = d.equations,
-            depot = d.previsionPoids
-        )
-    }
-    var prete by remember(d) { mutableStateOf(false) }
-    LaunchedEffect(d) {
+    val consultations = fiche.donnees.consultations
+    var depart by remember { mutableStateOf<RepereDeFiche?>(null) }
+    var corrige by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
         // Le QR code d'un livre mène au corrigé : la consultation, pas l'identité de l'animal
-        if (acces.book && d.consultations.getConsultationsForAnimal(d.animalId).isNotEmpty())
-            detail.navigateTo(AnimalDetailSection.CONSULTATIONS)
-        detail.openAnimalReadOnly(d.animalId, null) { prete = true }
+        val consultation = acces.book && consultations.getConsultationsForAnimal(fiche.donnees.animalId).isNotEmpty()
+        depart = RepereDeFiche(
+            if (consultation) AnimalDetailSection.CONSULTATIONS else AnimalDetailSection.IDENTIFICATION
+        )
     }
 
     Column(Modifier.fillMaxSize()) {
-        BandeauVisiteur(fiche, acces.instructions, acces.book)
+        BandeauVisiteur(fiche, acces.instructions, acces.book, corrige) { corrige = it }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (prete) AnimalDetailView(
-                viewModel = detail,
-                settingsViewModel = reglages,
-                onNavigateBack = onRetour,
-                modifier = Modifier.fillMaxSize(),
-                previsionPoidsViewModel = prevision,
-                visiteur = true,
-                consultationOuverte = acces.book
-            ) else CircularProgressIndicator(Modifier.align(Alignment.Center), color = VetNutriColors.Primary)
+            val donnees = fiche.corrige?.takeIf { corrige } ?: fiche.donnees
+            depart?.let { vu -> key(donnees) { FicheEnMemoire(donnees, remember { vu }, { depart = it }, onRetour) } }
         }
     }
 }
 
-/** Rappel de la lecture seule et titre de la fiche ; dessous, la [consigne] ou la présentation du [livre]. */
+/** Rappel de la lecture seule et titre de la fiche ; dessous, la [consigne] ou la présentation du [livre]. Un corrigé à part s'ouvre d'ici. */
 @Composable
-private fun BandeauVisiteur(fiche: FicheDuVisiteur, consigne: String?, livre: Boolean) {
+private fun BandeauVisiteur(
+    fiche: FicheDuVisiteur,
+    consigne: String?,
+    livre: Boolean,
+    corrige: Boolean,
+    onCorrige: (Boolean) -> Unit
+) {
     var ouverte by remember(fiche.donnees) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth()
@@ -283,6 +275,10 @@ private fun BandeauVisiteur(fiche: FicheDuVisiteur, consigne: String?, livre: Bo
             )
         }
     }
+    if (fiche.corrige != null) Row(
+        Modifier.fillMaxWidth().background(VetNutriColors.Primary.copy(alpha = 0.10f)).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) { BasculeCorrige(translate("td.enonce"), corrige, onCorrige) }
     if (ouverte && consigne != null) SelectionContainer {
         Text(
             consigne,

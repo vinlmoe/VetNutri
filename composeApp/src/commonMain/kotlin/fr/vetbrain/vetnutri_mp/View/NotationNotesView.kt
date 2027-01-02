@@ -57,6 +57,7 @@ import fr.vetbrain.vetnutri_mp.Data.ExamGrade
 import fr.vetbrain.vetnutri_mp.Data.ExamGradeDetail
 import fr.vetbrain.vetnutri_mp.Data.NOTE_MAX_PAR_DEFAUT
 import fr.vetbrain.vetnutri_mp.Data.PREFIXE_COPIE_SANS_NUMERO
+import fr.vetbrain.vetnutri_mp.Data.QuestionResult
 import fr.vetbrain.vetnutri_mp.Data.ReussiteCritere
 import fr.vetbrain.vetnutri_mp.Data.StatistiquesNotes
 import fr.vetbrain.vetnutri_mp.Data.TypeCritereNotation
@@ -118,6 +119,10 @@ internal fun EtapeNotes(
     }
     rule?.let { BilanBareme(it, pointsDisponibles) }
     CarteNotesEnLigne(gradingViewModel, grades.size)
+    val aNoter = grades.sumOf { g -> g.detail.questionResults.count { it.aNoter } }
+    if (aNoter > 0) Text(
+        translate("notation.questions.resteANoter", aNoter.toString()), fontSize = 13.sp, color = VetNutriColors.Avertissement
+    )
     stats?.let { StatistiquesDesNotes(it, noteMax) }
     if (grades.isNotEmpty()) {
         val criteres = remember(rule) { rule?.let(::criteresBareme).orEmpty() }
@@ -350,6 +355,11 @@ private fun ResumeNote(grade: ExamGrade, noteMax: Double, ouverte: Boolean, onBa
                 "${pts(grade.finalScore)} / ${pts(noteMax)}", fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 color = if (grade.finalScore >= noteMax / 2) VetNutriColors.Conforme else VetNutriColors.HorsLimites
             )
+            val aNoter = grade.detail.questionResults.count { it.aNoter }
+            if (aNoter > 0) Text(
+                translate("notation.questions.aNoter", aNoter.toString()), fontSize = 11.sp,
+                color = VetNutriColors.Avertissement
+            )
             val manuelle = grade.manualScore != null
             Text(
                 if (manuelle) translate("notation.noteManuelleAuto", pts(grade.autoScore))
@@ -371,6 +381,9 @@ private fun DetailNote(
 ) {
     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         criteres.forEach { LigneCritere(it, grade.detail) }
+        grade.detail.questionResults.forEach { q ->
+            key(q.id) { LigneQuestion(q) { gradingViewModel.noterLaReponse(grade.studentId, q.id, it) } }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BufferedNumberTextField(
                 value = grade.manualScore?.let(::pts).orEmpty(),
@@ -390,6 +403,33 @@ private fun DetailNote(
                 }
             }
         }
+    }
+}
+
+/** Réponse à une question, son corrigé, et ses points : proposés pour un choix, à donner pour une réponse courte. */
+@Composable
+private fun LigneQuestion(q: QuestionResult, onPoints: (Double?) -> Unit) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(q.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(
+                q.answer.ifBlank { translate("notation.questions.sansReponse") }, fontSize = 13.sp,
+                color = when {
+                    !q.aNoter && q.points >= q.maxPoints -> VetNutriColors.Conforme
+                    q.aNoter || q.points > 0.0 -> VetNutriColors.Avertissement
+                    else -> VetNutriColors.HorsLimites
+                }
+            )
+            if (q.expected.isNotBlank()) Text(
+                translate("notation.questions.attendue", q.expected), fontSize = 11.sp, color = couleurDiscrete()
+            )
+        }
+        BufferedNumberTextField(
+            value = (q.manualPoints ?: q.autoPoints)?.let(::pts).orEmpty(),
+            onValueChange = { texte -> onPoints(texte.enNombre()?.takeIf { it != q.autoPoints }) },
+            label = { Text(translate("notation.questions.sur", pts(q.maxPoints))) },
+            modifier = Modifier.width(110.dp)
+        )
     }
 }
 
