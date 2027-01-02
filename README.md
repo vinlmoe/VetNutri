@@ -11,7 +11,7 @@
 ![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white)
 
-VetNutri est une application gratuite de nutrition vétérinaire. Ce dépôt sert à la télécharger, à lire son [guide d'utilisation](guide/README.md) et à consulter le code de ses applications.
+VetNutri est une application de nutrition vétérinaire gratuite et indépendante. Ce dépôt sert à la télécharger, à lire son [guide d'utilisation](guide/README.md) et à consulter le code de ses applications.
 
 ## Télécharger
 

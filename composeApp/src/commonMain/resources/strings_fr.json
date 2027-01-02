@@ -3133,7 +3133,7 @@
         "web.connexion.impossible": "Connexion impossible.",
         "web.connexion.intro": "Version web : vos données restent sur le serveur, rien n'est enregistré sur ce poste.",
         "web.connexion.auteur": "Développé par Sébastien Lefebvre, Dr vétérinaire, PhD, HDR, maître de conférences en nutrition à VetAgro Sup.",
-        "web.connexion.gratuit": "VetNutri est une application de nutrition vétérinaire gratuite.",
+        "web.connexion.gratuit": "VetNutri est une application de nutrition vétérinaire gratuite et indépendante.",
         "web.connexion.actualites": "Actualités",
         "web.connexion.titre": "Connexion",
         "web.connexion.totp": "Code de double authentification",

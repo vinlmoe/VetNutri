@@ -3133,7 +3133,7 @@
         "web.connexion.impossible": "Unable to sign in.",
         "web.connexion.intro": "Web version: your data stays on the server, nothing is stored on this computer.",
         "web.connexion.auteur": "Developed by Sébastien Lefebvre, DVM, PhD, HDR, Associate Professor in Nutrition at VetAgro Sup.",
-        "web.connexion.gratuit": "VetNutri is a free veterinary nutrition application.",
+        "web.connexion.gratuit": "VetNutri is a free and independent veterinary nutrition application.",
         "web.connexion.actualites": "News",
         "web.connexion.titre": "Sign in",
         "web.connexion.totp": "Two-factor authentication code",

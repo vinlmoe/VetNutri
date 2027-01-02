@@ -3133,7 +3133,7 @@
         "web.connexion.impossible": "无法登录。",
         "web.connexion.intro": "网页版：您的数据保存在服务器上，本机不保存任何数据。",
         "web.connexion.auteur": "由兽医博士、博士、HDR、VetAgro Sup 营养学讲师 Sébastien Lefebvre 开发。",
-        "web.connexion.gratuit": "VetNutri 是一款免费的兽医营养应用程序。",
+        "web.connexion.gratuit": "VetNutri 是一款免费、独立的兽医营养应用程序。",
         "web.connexion.actualites": "最新消息",
         "web.connexion.titre": "登录",
         "web.connexion.totp": "双重验证码",
