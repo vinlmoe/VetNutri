@@ -1,6 +1,6 @@
 # Guide de VetNutri
 
-VetNutri est une application gratuite de nutrition vétérinaire : dossier de l'animal, besoins, ration, analyse et ordonnance.
+VetNutri est une application de nutrition vétérinaire gratuite et indépendante : dossier de l'animal, besoins, ration, analyse et ordonnance.
 
 Ceci est le guide d'utilisation de la version 3.4.4 sur ordinateur. Une version plus ancienne peut ne pas avoir toutes les fonctions décrites.
 
