@@ -27,7 +27,7 @@ import fr.vetbrain.vetnutri_mp.Components.RichTextEditor
 import fr.vetbrain.vetnutri_mp.Data.AUCUNE_RATION_COCHEE
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
 import fr.vetbrain.vetnutri_mp.Data.ConsultationEv
-import fr.vetbrain.vetnutri_mp.Data.rationsDeLOrdonnance
+import fr.vetbrain.vetnutri_mp.Data.rationsProposees
 import fr.vetbrain.vetnutri_mp.Export.DocumentType
 import fr.vetbrain.vetnutri_mp.Export.ExportData
 import fr.vetbrain.vetnutri_mp.Export.HtmlDocumentBuilder
@@ -66,9 +66,8 @@ internal data class SaisieOrdonnance(
     val conseils: List<HtmlSection> = emptyList(),
     /** Sections rédigées pour cette consultation. */
     val sections: List<HtmlSection> = emptyList(),
-    val rations: Set<String> = emptySet(),
-    /** Toutes décochées par l'utilisateur : sinon une ration ajoutée plus tard reste proposée. */
-    val rationsDecochees: Boolean = false
+    /** Rations cochées par l'utilisateur ; null tant qu'il n'a rien choisi : les rations proposées le sont d'office. */
+    val rations: Set<String>? = null
 ) {
     constructor(consultation: ConsultationEv, conseilsProposes: List<HtmlSection>) : this(
         anamnese = consultation.prescriptionAnamnese,
@@ -77,8 +76,7 @@ internal data class SaisieOrdonnance(
         complement = consultation.prescriptionAdditionalText,
         conseils = conseilsProposes.choisisDans(consultation),
         sections = consultation.prescriptionLocalHtmlSections.toList(),
-        rations = consultation.rationsDeLOrdonnance(),
-        rationsDecochees = AUCUNE_RATION_COCHEE in consultation.prescriptionSelectedRationIds
+        rations = consultation.prescriptionSelectedRationIds.ifEmpty { null }?.toSet()?.minus(AUCUNE_RATION_COCHEE)
     )
 
     fun ecriteDans(consultation: ConsultationEv): ConsultationEv = consultation.copy(
@@ -89,8 +87,25 @@ internal data class SaisieOrdonnance(
         prescriptionSelectedConseilIds = conseils.map { it.id }.toMutableList(),
         prescriptionLocalHtmlSections = sections.toMutableList(),
         prescriptionSelectedRationIds =
-            if (rationsDecochees) mutableListOf(AUCUNE_RATION_COCHEE) else rations.toMutableList()
+            rations?.ifEmpty { setOf(AUCUNE_RATION_COCHEE) }.orEmpty().toMutableList()
     )
+
+    /** Rations de [consultation] cochées dans l'ordonnance. */
+    fun rationsCochees(consultation: ConsultationEv?): Set<String> =
+        rations ?: consultation?.rationsProposees().orEmpty()
+
+    /**
+     * Coche aussi les rations proposées de [consultation] absentes de [connues], donc créées depuis le choix de
+     * l'utilisateur ; une étape suit sa ration. S'il a tout décoché, rien ne se coche.
+     */
+    fun avecNouvellesRations(consultation: ConsultationEv, connues: Set<String>): SaisieOrdonnance {
+        val choisies = rations?.takeIf { it.isNotEmpty() } ?: return this
+        val nouvelles = consultation.rations
+            .filter { !it.actual && it.uuid !in connues && it.uuid !in choisies }
+        val principales = nouvelles.filter { it.refRationParente == null }.map { it.uuid }
+        val cochees = choisies + principales
+        return copy(rations = cochees + nouvelles.filter { it.refRationParente in cochees }.map { it.uuid })
+    }
 }
 
 private fun List<HtmlSection>.choisisDans(consultation: ConsultationEv): List<HtmlSection> {
@@ -129,10 +144,25 @@ internal class EtatOrdonnance(private val viewModel: AnimalDetailViewModel, priv
         if (saisie.conseils.isEmpty()) saisie = saisie.copy(conseils = conseilsProposes.choisisDans(consultation))
     }
 
-    /** Reprend ce qui a été saisi pour [consultation] ; l'enregistrement en attente de la précédente suit son cours. */
-    fun ouvrir(consultation: ConsultationEv?) {
-        enregistrement = null
-        saisie = consultation?.let { SaisieOrdonnance(it, conseilsProposes) } ?: SaisieOrdonnance()
+    /** Consultation ouverte et ses rations déjà vues. */
+    private var ouverte: String? = null
+    private var rationsConnues = emptySet<String>()
+
+    /**
+     * Suit la consultation affichée. Une autre : reprend ce qui y a été saisi ; l'enregistrement en attente de la
+     * précédente suit son cours. La même : coche la ration proposée qui vient d'y être créée.
+     */
+    fun suivre(consultation: ConsultationEv?) {
+        val rations = consultation?.rations.orEmpty().map { it.uuid }.toSet()
+        if (consultation == null || consultation.uuid != ouverte) {
+            enregistrement = null
+            saisie = consultation?.let { SaisieOrdonnance(it, conseilsProposes) } ?: SaisieOrdonnance()
+        } else if (rationsConnues.isNotEmpty()) {
+            val suivie = saisie.avecNouvellesRations(consultation, rationsConnues)
+            if (suivie != saisie) modifier { suivie }
+        }
+        ouverte = consultation?.uuid
+        rationsConnues = rations
     }
 
     /** Change la saisie et l'enregistre une fois la frappe arrêtée, dans la consultation où elle a été faite. */
@@ -182,7 +212,9 @@ internal class EtatOrdonnance(private val viewModel: AnimalDetailViewModel, priv
             title = translate(AnimalDetail.PRESCRIPTION_TITLE),
             additionalText = saisie.complement,
             htmlSections = saisie.conseils + saisie.sections,
-            rations = consultation?.rations.orEmpty().filter { it.uuid in saisie.rations },
+            rations = saisie.rationsCochees(consultation).let { cochees ->
+                consultation?.rations.orEmpty().filter { it.uuid in cochees }
+            },
             practitioner = lirePraticien(),
             // Plan évolutif : tableau ingrédients × étapes
             consultation = consultation
@@ -217,7 +249,7 @@ internal fun rememberEtatOrdonnance(viewModel: AnimalDetailViewModel, examen: Bo
     val portee = rememberCoroutineScope()
     val etat = remember(viewModel) { EtatOrdonnance(viewModel, portee) }
     val consultation by viewModel.selectedConsultation.collectAsState()
-    LaunchedEffect(etat, consultation?.uuid) { etat.ouvrir(consultation) }
+    LaunchedEffect(etat, consultation?.uuid, consultation?.rations?.map { it.uuid }) { etat.suivre(consultation) }
     LaunchedEffect(etat) { etat.charger(examen) }
     return etat
 }
@@ -245,8 +277,8 @@ internal fun SectionOrdonnance(
 
     PrescriptionPreparationPanel(
         consultation = consultation,
-        selectedRationIds = saisie.rations,
-        onSelectedRationIdsChange = { etat.modifier { copy(rations = it, rationsDecochees = it.isEmpty()) } },
+        selectedRationIds = saisie.rationsCochees(consultation),
+        onSelectedRationIdsChange = { etat.modifier { copy(rations = it) } },
         isExamMode = examen,
         selectedConseils = saisie.conseils,
         onRemoveConseil = { retire -> etat.modifier { copy(conseils = conseils.filter { it.id != retire.id }) } },

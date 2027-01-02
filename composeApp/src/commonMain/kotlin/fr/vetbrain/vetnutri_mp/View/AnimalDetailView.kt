@@ -80,7 +80,9 @@ private class CasOuvert(val viewModel: CasViewModel, val ecran: EcranCas, val ca
 /**
  * Fiche d'un animal : identité, consultations, rations, graphiques et documents. Un cas envoyé ou reçu pour avis
  * ([casViewModel]) y ajoute son bandeau et ses commentaires ; [visiteur] : fiche lue sans compte, sans export ni
- * Paramètres. [consultationOuverte] : la section Consultations montre d'abord la consultation, pas la liste.
+ * Paramètres ; avec [epreuve], copie d'un étudiant sans compte, qu'il modifie puis rend par [onNavigateBack] ;
+ * [identiteASaisir] : la fiche est vide, il saisit aussi l'identité de l'animal.
+ * [consultationOuverte] : la section Consultations montre d'abord la consultation, pas la liste.
  */
 @Composable
 fun AnimalDetailView(
@@ -94,7 +96,10 @@ fun AnimalDetailView(
     casViewModel: CasViewModel? = null,
     accesPublicsViewModel: AccesPublicsViewModel? = null,
     visiteur: Boolean = false,
-    consultationOuverte: Boolean = false
+    epreuve: Boolean = false,
+    identiteASaisir: Boolean = false,
+    consultationOuverte: Boolean = false,
+    questions: OngletQuestions? = null
 ) {
     val animal = viewModel.animal.collectAsState().value ?: return
     val lectureSeule by viewModel.lectureSeule.collectAsState()
@@ -151,9 +156,10 @@ fun AnimalDetailView(
                             animal = animal,
                             export = export,
                             droits = droitsDeLaFiche(
-                                animal, lectureSeule, casOuvert?.cas, visiteur, isExamMode,
+                                animal, lectureSeule, casOuvert?.cas, visiteur, epreuve, identiteASaisir, isExamMode,
                                 casViewModel, accesPublicsViewModel
                             ),
+                            questions = questions,
                             large = large,
                             consultationDAbord = consultationOuverte,
                             previsionPoidsViewModel = previsionPoidsViewModel,
@@ -250,6 +256,7 @@ private fun Fiche(
     animal: AnimalEv,
     export: ExportDeFiche,
     droits: DroitsFiche,
+    questions: OngletQuestions?,
     large: Boolean,
     consultationDAbord: Boolean,
     previsionPoidsViewModel: PrevisionPoidsViewModel?,
@@ -285,6 +292,7 @@ private fun Fiche(
             animal = animal,
             section = section,
             droits = droits,
+            questions = questions,
             onSection = {
                 viewModel.navigateTo(it)
                 fermerTiroir()
@@ -310,7 +318,8 @@ private fun Fiche(
     val contenu: @Composable BoxScope.() -> Unit = {
         when (section) {
             AnimalDetailSection.IDENTIFICATION -> Identite(
-                viewModel, animal, droits.lectureSeule, identiteModifiee, { identiteModifiee = it }, onSupprimer
+                viewModel, animal, droits.lectureSeule || !droits.identite, identiteModifiee, { identiteModifiee = it },
+                onSupprimer.takeIf { !droits.epreuve }, enregistrerEnQuittant = droits.epreuve
             )
             AnimalDetailSection.CONSULTATIONS -> ConsultationsView(
                 viewModel = viewModel,
@@ -332,6 +341,7 @@ private fun Fiche(
             AnimalDetailSection.GRAPHIQUE_ALIMENTS -> GraphiqueAliments(viewModel, droits.export)
             AnimalDetailSection.EXPORT ->
                 SectionOrdonnance(ordonnance, viewModel, animal, droits.examen, afficherMessage)
+            AnimalDetailSection.QUESTIONS -> questions?.contenu?.invoke(Modifier.fillMaxSize())
         }
         // En dernier : au-dessus du contenu, en bas
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter))
@@ -409,7 +419,8 @@ private fun Identite(
     lectureSeule: Boolean,
     modification: Boolean,
     onModification: (Boolean) -> Unit,
-    onSupprimer: () -> Unit
+    onSupprimer: (() -> Unit)?,
+    enregistrerEnQuittant: Boolean
 ) {
     val modifier = Modifier.fillMaxSize().padding(AppSizes.paddingMedium)
     if (!modification || lectureSeule) {
@@ -424,7 +435,8 @@ private fun Identite(
             onModification(false)
         },
         onCancel = { onModification(false) },
-        modifier = modifier
+        modifier = modifier,
+        onQuitter = if (enregistrerEnQuittant) viewModel::updateAnimal else null
     )
 }
 

@@ -23,9 +23,11 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +43,9 @@ import fr.vetbrain.vetnutri_mp.Components.DialogueDate
 import fr.vetbrain.vetnutri_mp.Components.ErreurDeChamp
 import fr.vetbrain.vetnutri_mp.Components.LigneACocher
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
+import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
 import fr.vetbrain.vetnutri_mp.Data.avecEspeceDuTroupeau
+import fr.vetbrain.vetnutri_mp.Data.manques
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.Sex
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Animal
@@ -54,18 +58,35 @@ import fr.vetbrain.vetnutri_mp.Utils.enTexte
 import fr.vetbrain.vetnutri_mp.Utils.lireDate
 import kotlinx.datetime.LocalDate
 
-/** Modification de l'identité d'un animal ou d'un troupeau ; rien n'est changé avant [onSave]. */
+/**
+ * Modification de l'identité d'un animal ou d'un troupeau ; rien n'est changé avant [onSave]. Avec [onQuitter], une
+ * saisie valable qui quitte l'écran sans avoir été enregistrée ni annulée (autre onglet, fin de l'épreuve) est gardée.
+ */
 @Composable
 fun AnimalEditView(
     animal: AnimalEv,
     onSave: (AnimalEv) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onQuitter: ((AnimalEv) -> Unit)? = null
 ) {
     var saisie by remember { mutableStateOf(animal) }
     var texteDate by remember { mutableStateOf(animal.birthdate?.enTexte().orEmpty()) }
     val dateValide = texteDate.isBlank() || lireDate(texteDate) != null
     val types = saisie.typesTroupeau
+    // Groupes d'un ancien dossier, dont l'espèce est celle de la fiche
+    val sansEspece = remember { animal.typesTroupeau.orEmpty().filter { it.especeEnum() == null }.map { it.id } }
+    fun manques(type: TypeAnimalTroupeau) = type.manques(especeExigee = type.id !in sansEspece)
+    val valable = saisie.nom.isNotEmpty() && dateValide && types.orEmpty().all { manques(it).isEmpty() }
+    fun fiche() = animal.avecIdentite(saisie, lireDate(texteDate)).avecEspeceDuTroupeau()
+
+    // Vrai une fois la saisie enregistrée ou annulée
+    var close by remember { mutableStateOf(false) }
+    val quitter by rememberUpdatedState {
+        val modifiee = saisie != animal || texteDate != animal.birthdate?.enTexte().orEmpty()
+        if (!close && valable && modifiee) onQuitter?.invoke(fiche())
+    }
+    DisposableEffect(Unit) { onDispose { quitter() } }
 
     Card(
         modifier = modifier.fillMaxSize(),
@@ -96,7 +117,8 @@ fun AnimalEditView(
             if (types != null) EditeurTypesTroupeau(
                 types = types,
                 onChange = { saisie = saisie.copy(typesTroupeau = it.toMutableList()) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                manques = ::manques
             )
             ChampAIcone(Animal.NAME, saisie.nom, { saisie = saisie.copy(nom = it) }, Icons.Default.Favorite)
             // Dans la langue de l'interface ; le texte enregistré ne change que si elle est modifiée
@@ -148,12 +170,16 @@ fun AnimalEditView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
-                    onClick = onCancel,
+                    onClick = {
+                        close = true
+                        onCancel()
+                    },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = VetNutriColors.Secondary),
                     border = ButtonDefaults.outlinedBorder.copy(brush = SolidColor(VetNutriColors.Secondary))
                 ) { Text(translate(General.CANCEL)) }
-                BoutonPrincipal(translate(General.SAVE), enabled = saisie.nom.isNotEmpty() && dateValide) {
-                    onSave(animal.avecIdentite(saisie, lireDate(texteDate)).avecEspeceDuTroupeau())
+                BoutonPrincipal(translate(General.SAVE), enabled = valable) {
+                    close = true
+                    onSave(fiche())
                 }
             }
         }

@@ -59,5 +59,5 @@ internal data class BilanEnergetique(
     )
     val couverture: Double = RationAnalysisCalculations.calculerPourcentageCouverture(energieApportee, besoinTotal)
     val kObserve: Double = RationAnalysisCalculations.calculerCoefficientObserve(energieApportee, besoinStandard)
-    val loinDuBesoin: Boolean get() = energieLoinDuBesoin(energieApportee, couverture)
+    val ecartEnergie: EcartEnergie? get() = ecartEnergie(energieApportee, couverture)
 }

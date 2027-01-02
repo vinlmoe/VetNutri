@@ -31,7 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Data.CONSTITUANTS_RATION
+import fr.vetbrain.vetnutri_mp.Data.EcartEnergie
 import fr.vetbrain.vetnutri_mp.Data.EquationSource
 import fr.vetbrain.vetnutri_mp.Data.Ration
 import fr.vetbrain.vetnutri_mp.Data.ReferenceEv
@@ -40,7 +42,6 @@ import fr.vetbrain.vetnutri_mp.Data.aMontrer
 import fr.vetbrain.vetnutri_mp.Data.analyserValeursNutritionnellesRationSelective
 import fr.vetbrain.vetnutri_mp.Data.nomTraduitNutriment
 import fr.vetbrain.vetnutri_mp.Enumer.CustomNutrient
-import fr.vetbrain.vetnutri_mp.Enumer.NutrientMain
 import fr.vetbrain.vetnutri_mp.Enumer.TypeExpressionBesoin
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.AnalNut
 import fr.vetbrain.vetnutri_mp.Localization.translate
@@ -53,8 +54,8 @@ import kotlinx.coroutines.withContext
 /**
  * Apports d'une ration comparés aux besoins, en cartes ou en repères. [nutrimentsSelectionnes] : étiquettes affichées
  * d'abord, tous les nutriments si elle est vide. [onVoirComposition] : passe au volet de la composition ; sans lui, la
- * carte porte un titre et l'expression des besoins. [alertesAttenuees] : l'énergie est loin du besoin, les alertes sur
- * les autres nutriments passent au second plan.
+ * carte porte un titre et l'expression des besoins. [ecartEnergie] : l'énergie est loin du besoin, les alertes qu'elle
+ * explique sont plus pâles.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,8 +69,9 @@ internal fun AnalyseNutritionnelleCard(
     headerActions: @Composable RowScope.() -> Unit = {},
     onVoirComposition: (() -> Unit)? = null,
     isLargeView: Boolean = false,
-    alertesAttenuees: Boolean = false
+    ecartEnergie: EcartEnergie? = null
 ) {
+    val tactile = !isLargeView || LocalEcranTactile.current
     var tousLesNutriments by remember { mutableStateOf(false) }
     var enReperes by remember { mutableStateOf(false) }
     val analyse by produceState<AnalyseRation?>(
@@ -116,13 +118,13 @@ internal fun AnalyseNutritionnelleCard(
                     horizontalArrangement = Arrangement.spacedBy(AppSizes.paddingXSmall)
                 ) {
                     headerActions()
-                    BasculeTousLesNutriments(tousLesNutriments, tactile = !isLargeView) { tousLesNutriments = it }
+                    BasculeTousLesNutriments(tousLesNutriments, tactile = tactile) { tousLesNutriments = it }
                     BasculeAffichage(
                         libelle = translate(if (enReperes) AnalNut.BULLET_VIEW else AnalNut.CARDS_VIEW),
                         action = translate(if (enReperes) AnalNut.SHOW_CARDS else AnalNut.SHOW_BULLETS),
                         active = enReperes,
                         onBasculer = { enReperes = !enReperes },
-                        tactile = !isLargeView
+                        tactile = tactile
                     )
                 }
             }
@@ -130,13 +132,13 @@ internal fun AnalyseNutritionnelleCard(
                 categories, isLargeView, enTete = { if (enReperes) item { CamembertsRation(completes) } }
             ) { valeurs ->
                 if (enReperes) items(valeurs) { valeur ->
-                    LigneRepere(valeur, contexte, alertesAttenuees, ration, equations) {
+                    LigneRepere(valeur, contexte, ecartEnergie, ration, equations) {
                         onNutrimentClick(valeur)
                     }
                     Divider(Modifier.fillMaxWidth(), color = MaterialTheme.colors.onSurface.copy(alpha = 0.05f))
                 } else item {
                     GrilleDeCartes(valeurs) { valeur, place ->
-                        CarteApport(valeur, contexte, alertesAttenuees, place.clickable { onNutrimentClick(valeur) })
+                        CarteApport(valeur, contexte, ecartEnergie, place.clickable { onNutrimentClick(valeur) })
                     }
                 }
             }
@@ -190,19 +192,15 @@ private fun TitreAnalyse(expression: TypeExpressionBesoin) {
     }
 }
 
-/** Vrai si l'alerte sur ce nutriment passe au second plan : celle de l'énergie reste toujours au premier. */
-private fun ValeurNutritionnelle.enSecondPlan(alertesAttenuees: Boolean): Boolean =
-    alertesAttenuees && nutriment != NutrientMain.ENERGIE
-
 @Composable
 private fun CarteApport(
     valeur: ValeurNutritionnelle,
     contexte: ContexteBesoins,
-    alertesAttenuees: Boolean,
+    ecartEnergie: EcartEnergie?,
     modifier: Modifier
 ) {
     val conformite = remember(valeur, contexte) { contexte.conformite(valeur) }
-    val attenuee = valeur.enSecondPlan(alertesAttenuees)
+    val attenuee = conformite != null && ecartEnergie?.explique(conformite, valeur.nutriment) == true
     val (nombre, unite) = contexte.affichage(valeur)
     CarteNutriment(
         nom = nomTraduitNutriment(valeur.nutriment),
@@ -225,13 +223,13 @@ private fun CarteApport(
 private fun LigneRepere(
     valeur: ValeurNutritionnelle,
     contexte: ContexteBesoins,
-    alertesAttenuees: Boolean,
+    ecartEnergie: EcartEnergie?,
     ration: Ration,
     equations: EquationSource?,
     onClick: () -> Unit
 ) {
     val conformite = remember(valeur, contexte) { contexte.conformite(valeur) }
-    val attenuee = valeur.enSecondPlan(alertesAttenuees)
+    val attenuee = conformite != null && ecartEnergie?.explique(conformite, valeur.nutriment) == true
     val (nombre, unite) = contexte.affichage(valeur)
     val avecRepere = contexte.reference != null
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

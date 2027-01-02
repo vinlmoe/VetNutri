@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import fr.vetbrain.vetnutri_mp.AccesPublics.CodeDeTdRecu
 import fr.vetbrain.vetnutri_mp.Components.ActionsCompteEnLigne
 import fr.vetbrain.vetnutri_mp.Components.ActiviteUtilisateur
 import fr.vetbrain.vetnutri_mp.Components.LocalOutilDocuments
@@ -44,6 +45,7 @@ import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.View.BandeauAnnonces
 import fr.vetbrain.vetnutri_mp.View.BandeauConflits
 import fr.vetbrain.vetnutri_mp.View.ONGLET_CONSEILS
+import fr.vetbrain.vetnutri_mp.View.ONGLET_MES_TD
 import fr.vetbrain.vetnutri_mp.View.RechercheVersion
 import fr.vetbrain.vetnutri_mp.View.StartupBackupDialog
 import fr.vetbrain.vetnutri_mp.View.StartupScreen
@@ -66,6 +68,7 @@ import fr.vetbrain.vetnutri_mp.ViewModel.FoodEditViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.FoodListViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.ImportViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.LegacyMigrationViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.MesTdViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.MultiRationViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.NewReferenceEvViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.PrevisionPoidsViewModel
@@ -185,6 +188,14 @@ fun AppPrincipale(appContainer: AppContainer, options: OptionsApplication = Opti
         if (arriveeCas != null) {
             models.casViewModel.demanderOuverture(arriveeCas)
             options.actionsCompte.onArriveePrise()
+            nav.navigate(Screen.CasEnvoyes)
+        }
+    }
+
+    // Version web : « Copier dans mon espace » de la page d'un TD
+    LaunchedEffect(Unit) {
+        if (CodeDeTdRecu.present) {
+            models.casViewModel.choisirOnglet(ONGLET_MES_TD)
             nav.navigate(Screen.CasEnvoyes)
         }
     }
@@ -423,6 +434,7 @@ private fun rememberAppNavModels(
         },
         accesPublicsViewModel = rememberViewModel(synchronisation) {
             AccesPublicsViewModel({ synchronisation.accesPublics() }, adresseDuSite)
-        }
+        },
+        mesTdViewModel = rememberViewModel(synchronisation) { MesTdViewModel({ synchronisation.accesPublics() }) }
     )
 }

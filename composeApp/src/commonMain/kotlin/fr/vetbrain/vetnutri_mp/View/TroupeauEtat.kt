@@ -71,7 +71,7 @@ fun EditeurEtatTroupeau(
     Card(modifier = modifier, elevation = 2.dp) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = translate("troupeau.etatTroupeau", types.effectif(consultation).toString()),
+                text = translate("troupeau.etatTroupeau", texteNbAnimaux(types.effectif(consultation))),
                 fontWeight = FontWeight.Bold,
                 color = VetNutriColors.Primary
             )
@@ -237,7 +237,7 @@ fun DetailConsultationTroupeau(
         LigneInfoTroupeau("troupeau.objectif", consultation.objectConsult)
         LigneInfoTroupeau("troupeau.observations", consultation.observation)
         Text(
-            text = translate("troupeau.etatTroupeau", types.effectif(consultation).toString()),
+            text = translate("troupeau.etatTroupeau", texteNbAnimaux(types.effectif(consultation))),
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             color = VetNutriColors.Primary
@@ -278,7 +278,7 @@ private fun CarteEtatLu(etat: EtatLu, maladies: List<ReferenceEv>) = Column(
     if (details.isNotEmpty()) Text(details, fontSize = 12.sp, color = Color.Gray)
     val nec = p.bcs?.let { " — " + translate("troupeau.nec", formaterNombreTroupeau(it)) }.orEmpty()
     Text(
-        text = translate("troupeau.individusPoids", p.nombre.toString(), formaterNombreTroupeau(p.poids)) + nec,
+        text = translate("troupeau.individusPoids", p.nombre.toString(), formaterNombreTroupeau(p.poids.takeIf { it > 0.0 })) + nec,
         fontSize = 13.sp
     )
     val nomReference = reference?.nom

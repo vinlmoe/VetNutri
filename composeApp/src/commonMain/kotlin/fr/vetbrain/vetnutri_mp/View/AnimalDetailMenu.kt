@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
@@ -84,6 +85,10 @@ internal class DroitsFiche(
     val casRecu: Boolean,
     /** Fiche lue sans compte. */
     val visiteur: Boolean,
+    /** Copie d'un étudiant sans compte : il la modifie. */
+    val epreuve: Boolean,
+    /** L'identité de l'animal se modifie ; dans une épreuve, elle est donnée, sauf si la fiche est à remplir. */
+    val identite: Boolean,
     /** Session d'examen en cours. */
     val examen: Boolean,
     /** Exports, documents et partage. */
@@ -100,6 +105,8 @@ internal fun droitsDeLaFiche(
     lectureSeule: Boolean,
     cas: CasEnvoye?,
     visiteur: Boolean,
+    epreuve: Boolean,
+    identiteASaisir: Boolean,
     examen: Boolean,
     casViewModel: CasViewModel?,
     accesPublicsViewModel: AccesPublicsViewModel?
@@ -120,6 +127,8 @@ internal fun droitsDeLaFiche(
         lectureSeule = lectureSeule,
         casRecu = casRecu,
         visiteur = visiteur,
+        epreuve = epreuve,
+        identite = !epreuve || identiteASaisir,
         examen = examen,
         // Un cas reçu peut interdire de sortir la fiche (choix de son auteur)
         export = !visiteur && !(casRecu && cas.readOnly),
@@ -132,12 +141,16 @@ internal fun droitsDeLaFiche(
 /** Façon de donner la fiche à quelqu'un : un bouton du menu, une fenêtre de [DialogueDEnvoi]. */
 internal enum class Envoi { PARTAGE, COPIE, CAS, ACCES_PUBLIC }
 
+/** Section [AnimalDetailSection.QUESTIONS] de la fiche : son nom dans le menu et son contenu. */
+class OngletQuestions(val titre: String, val icone: ImageVector, val contenu: @Composable (Modifier) -> Unit)
+
 /** Sections de la fiche, sorties possibles, retour et paramètres ; [onDocuments] null : pas d'outil Documents. */
 @Composable
 internal fun MenuDeLaFiche(
     animal: AnimalEv,
     section: AnimalDetailSection,
     droits: DroitsFiche,
+    questions: OngletQuestions?,
     onSection: (AnimalDetailSection) -> Unit,
     onExport: () -> Unit,
     onDocuments: (() -> Unit)?,
@@ -154,10 +167,14 @@ internal fun MenuDeLaFiche(
     ) {
         EnTeteDuMenu(animal, droits.examen)
         Divider()
-        AnimalDetailSection.entries.forEach {
-            if (it != AnimalDetailSection.EXPORT || !droits.visiteur)
+        SECTIONS_COMMUNES.forEach {
+            if (it != AnimalDetailSection.EXPORT || !droits.visiteur || droits.epreuve)
                 LigneDeMenu(translate(it.libelle), it.icone, choisie = it == section) { onSection(it) }
         }
+        if (questions != null)
+            LigneDeMenu(questions.titre, questions.icone, choisie = section == AnimalDetailSection.QUESTIONS) {
+                onSection(AnimalDetailSection.QUESTIONS)
+            }
         Spacer(Modifier.weight(1f))
 
         if (droits.export)
@@ -173,8 +190,10 @@ internal fun MenuDeLaFiche(
             BoutonDeMenu("cas.envoyer", Icons.Default.RateReview, Ton.PRINCIPAL, { onEnvoi(Envoi.CAS) })
         if (droits.accesPublic)
             BoutonDeMenu("tp.publier.titre", Icons.Default.School, Ton.CONTOUR, { onEnvoi(Envoi.ACCES_PUBLIC) })
+        // Épreuve : « Rendre ma copie » est dans le bandeau, au-dessus de la fiche
+        if (droits.epreuve) return@Column
         val retour = when {
-            droits.visiteur -> "tp.visite.retour"
+            droits.visiteur -> "commun.retour"
             droits.casRecu -> "cas.retour"
             droits.lectureSeule -> "lectureSeule.retourNotation"
             else -> "commun.retour"
@@ -187,6 +206,8 @@ internal fun MenuDeLaFiche(
     }
 }
 
+private val SECTIONS_COMMUNES = AnimalDetailSection.entries - AnimalDetailSection.QUESTIONS
+
 private val AnimalDetailSection.libelle: String
     get() = when (this) {
         AnimalDetailSection.IDENTIFICATION -> AnimalDetail.IDENTIFICATION
@@ -195,6 +216,7 @@ private val AnimalDetailSection.libelle: String
         AnimalDetailSection.GRAPHIQUE -> AnimalDetail.GRAPH
         AnimalDetailSection.GRAPHIQUE_ALIMENTS -> AnimalDetail.FOOD_GRAPH
         AnimalDetailSection.EXPORT -> AnimalDetail.EXPORT
+        AnimalDetailSection.QUESTIONS -> "epreuve.questions"
     }
 
 private val AnimalDetailSection.icone: ImageVector
@@ -205,6 +227,7 @@ private val AnimalDetailSection.icone: ImageVector
         AnimalDetailSection.GRAPHIQUE -> Icons.AutoMirrored.Filled.ShowChart
         AnimalDetailSection.GRAPHIQUE_ALIMENTS -> Icons.Default.BarChart
         AnimalDetailSection.EXPORT -> Icons.Default.Description
+        AnimalDetailSection.QUESTIONS -> Icons.Default.QuestionAnswer
     }
 
 /** Nom de l'animal, numéro de l'exercice pendant un [examen], espèce et identifiant. */

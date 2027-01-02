@@ -12,6 +12,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.window.ComposeViewport
 import fr.vetbrain.vetnutri_mp.AccesPublics.ANCRE_ACCES_PUBLIC
+import fr.vetbrain.vetnutri_mp.AccesPublics.ANCRE_MES_TD
+import fr.vetbrain.vetnutri_mp.AccesPublics.CodeDeTdRecu
 import fr.vetbrain.vetnutri_mp.AccesPublics.LecteurAccesPublic
 import fr.vetbrain.vetnutri_mp.Cas.LienRecuParLAdresse
 import fr.vetbrain.vetnutri_mp.Components.ConnexionNavigateur
@@ -19,6 +21,8 @@ import fr.vetbrain.vetnutri_mp.EnLigne.ConteneurWeb
 import fr.vetbrain.vetnutri_mp.EnLigne.InstantaneNavigateur
 import fr.vetbrain.vetnutri_mp.Essai.GalerieGraphique
 import fr.vetbrain.vetnutri_mp.Essai.galerieDemandee
+import fr.vetbrain.vetnutri_mp.Examens.ANCRE_EXAMEN
+import fr.vetbrain.vetnutri_mp.Examens.PosteExamen
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationManager
 import fr.vetbrain.vetnutri_mp.Localization.RessourcesWeb
 import fr.vetbrain.vetnutri_mp.Modules.OutilEnLigne
@@ -26,11 +30,14 @@ import fr.vetbrain.vetnutri_mp.Modules.PolicesFigures
 import fr.vetbrain.vetnutri_mp.Sync.configurerClientSync
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
 import fr.vetbrain.vetnutri_mp.Utils.AvertissementFermeture
+import fr.vetbrain.vetnutri_mp.Utils.MemoireDeLOnglet
 import fr.vetbrain.vetnutri_mp.Utils.accesPublicDemande
 import fr.vetbrain.vetnutri_mp.Utils.ancreDeLaPage
 import fr.vetbrain.vetnutri_mp.Utils.confirmerFermeture
+import fr.vetbrain.vetnutri_mp.Utils.copierLeTd
 import fr.vetbrain.vetnutri_mp.Utils.corrigerSelectionDesChamps
 import fr.vetbrain.vetnutri_mp.Utils.effacerAncreDeLaPage
+import fr.vetbrain.vetnutri_mp.Utils.epreuveDemandee
 import fr.vetbrain.vetnutri_mp.Utils.formulaireConnexionDeLaPage
 import fr.vetbrain.vetnutri_mp.Utils.garderCodeDansLAdresse
 import fr.vetbrain.vetnutri_mp.Utils.garderLaFrappeRapide
@@ -45,8 +52,10 @@ import fr.vetbrain.vetnutri_mp.Utils.recadrerApresLeClavier
 import fr.vetbrain.vetnutri_mp.Utils.rechargerSiLAccesPublicChange
 import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
 import fr.vetbrain.vetnutri_mp.Utils.retirerCadreImpression
+import fr.vetbrain.vetnutri_mp.View.AppEpreuve
 import fr.vetbrain.vetnutri_mp.View.AppVisiteur
 import fr.vetbrain.vetnutri_mp.View.AppWeb
+import fr.vetbrain.vetnutri_mp.ViewModel.EpreuveViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
 import kotlin.js.Promise
@@ -109,10 +118,24 @@ fun main() {
         // Visiteur sans compte (TP, TD) : sa page à la place de l'application. Ni conteneur, ni
         // connexion, ni espace n'existent dans cette page, même si le navigateur a une session.
         if (accesPublicDemande(ancre)) {
-            val lecteur = lecteurVisiteur()
+            val lecteur = LecteurAccesPublic(clientSansCompte(), origineDuSite())
             val code = ancre.substringAfter(ANCRE_ACCES_PUBLIC, "")
             monter(police) {
-                AppVisiteur(lecteur, code, onCode = ::garderCodeDansLAdresse, onQuitter = ::quitterAccesPublic)
+                AppVisiteur(
+                        lecteur, code, onCode = ::garderCodeDansLAdresse, onQuitter = ::quitterAccesPublic,
+                        onCopier = ::copierLeTd
+                )
+            }
+            return@launch
+        }
+        // Étudiant en épreuve, sans compte : de même, rien d'autre que sa copie dans cette page
+        if (epreuveDemandee(ancre)) {
+            val poste = PosteExamen(clientSansCompte(), origineDuSite())
+            monter(police) {
+                AppEpreuve(
+                        { EpreuveViewModel(poste, MemoireDeLOnglet, { InstantaneNavigateur.charger(it) }) },
+                        codeInitial = ancre.substringAfter("$ANCRE_EXAMEN=", ""), onQuitter = ::quitterAccesPublic
+                )
             }
             return@launch
         }
@@ -146,14 +169,11 @@ private suspend fun telechargerTextes(langue: String) {
     }
 }
 
-/** Lecture publique : le cookie de session d'un compte connecté dans ce navigateur ne part pas. */
-private fun lecteurVisiteur() = LecteurAccesPublic(
-        http = HttpClient(Js) {
-            configurerClientSync()
-            engine { configureRequest { credentials = "omit".toJsString().unsafeCast() } }
-        },
-        adresseServeur = origineDuSite()
-)
+/** Page sans compte : le cookie de session d'un compte connecté dans ce navigateur ne part pas. */
+private fun clientSansCompte() = HttpClient(Js) {
+    configurerClientSync()
+    engine { configureRequest { credentials = "omit".toJsString().unsafeCast() } }
+}
 
 /** Conteneur de l'application, qui retient ce que porte l'[ancre] de l'adresse (invitation, connexion, lien). */
 private fun conteneurDeLaPage(ancre: String): ConteneurWeb {
@@ -177,6 +197,11 @@ private fun conteneurDeLaPage(ancre: String): ConteneurWeb {
     // dans l'historique ; l'écran des cas le propose après la connexion.
     if (ancre.startsWith("#cas=") || ancre.startsWith("#depot=")) {
         LienRecuParLAdresse.retenir(origineDuSite().trimEnd('/') + "/" + ancre)
+        effacerAncreDeLaPage()
+    }
+    // « Copier dans mon espace » de la page d'un TD : ouvert dans « Mes TD » après la connexion
+    if (ancre.startsWith(ANCRE_MES_TD)) {
+        CodeDeTdRecu.retenir(ancre.removePrefix(ANCRE_MES_TD))
         effacerAncreDeLaPage()
     }
     return conteneur

@@ -19,6 +19,7 @@ class ExamGradingCsvService {
             val mesure = it.measuredNumber?.toString() ?: it.measuredText
             "${it.label}:${it.metric}:${it.rationScope}:$mesure:${it.ok}:${it.pointsAwarded}"
         }
+        val questions = detail.questionResults.joinToString("|") { "${it.text}:${it.answer}:${it.points}/${it.maxPoints}" }
         return listOf(
             grade.examId,
             grade.exerciseId,
@@ -43,7 +44,9 @@ class ExamGradingCsvService {
             detail.adviceOk,
             detail.advicePoints,
             nutriments,
-            criteres
+            criteres,
+            detail.questionResults.sumOf { it.points },
+            questions
         ).joinToString(",") { Csv.champ(it?.toString().orEmpty(), separateur = ',', toujoursEntreGuillemets = true) }
     }
 
@@ -72,7 +75,9 @@ class ExamGradingCsvService {
             "adviceOk",
             "advicePoints",
             "nutrientDetails",
-            "customCriteriaDetails"
+            "customCriteriaDetails",
+            "questionPoints",
+            "questionDetails"
         )
     }
 }

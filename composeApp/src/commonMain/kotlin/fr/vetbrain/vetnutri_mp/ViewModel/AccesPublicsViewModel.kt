@@ -10,11 +10,16 @@ import fr.vetbrain.vetnutri_mp.AccesPublics.QrCodesDuLivre
 import fr.vetbrain.vetnutri_mp.AccesPublics.ServiceAccesPublics
 import fr.vetbrain.vetnutri_mp.AccesPublics.lienDAccesPublic
 import fr.vetbrain.vetnutri_mp.Data.ChoixFichePublique
+import fr.vetbrain.vetnutri_mp.Data.EnonceEtCorrige
+import fr.vetbrain.vetnutri_mp.Data.enonceDesValeurs
 import fr.vetbrain.vetnutri_mp.Data.preparerFichePublique
+import fr.vetbrain.vetnutri_mp.Data.sansValeurs
+import fr.vetbrain.vetnutri_mp.Data.separerCorrige
 import fr.vetbrain.vetnutri_mp.Export.exporterZip
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Utils.AppDispatchers
 import fr.vetbrain.vetnutri_mp.Utils.AppLog
+import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.Utils.messageLisible
 import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,6 +47,16 @@ data class EcranAccesPublics(
     val visible: Boolean get() = peutCreer || acces.isNotEmpty()
 }
 
+/** Ce que les étudiants voient de la réponse de l'enseignant (rations, compte rendu, ordonnance). */
+enum class ReponseMontree {
+    /** L'énoncé seul : la réponse n'est pas envoyée. */
+    JAMAIS,
+
+    /** L'énoncé d'abord ; le serveur garde le corrigé jusqu'à « Montrer les corrigés ». */
+    APRES,
+    TOUT_DE_SUITE
+}
+
 /** Ce que l'enseignant a choisi dans le dialogue de la fiche animal. */
 data class DemandeAccesPublic(
     /** Accès existant où ranger la fiche ; null : un nouvel accès ([titre], [consigne], [fin]). */
@@ -51,7 +66,11 @@ data class DemandeAccesPublic(
     val fin: FinDAcces = DUREE_ACCES_PUBLIC_PAR_DEFAUT,
     val titreFiche: String,
     val animalId: String,
-    val choix: ChoixFichePublique = ChoixFichePublique()
+    /** Consultations montrées ; null : toutes. */
+    val consultations: Set<String>? = null,
+    val reponse: ReponseMontree = ReponseMontree.APRES,
+    /** L'étudiant reçoit une fiche sans valeurs, et la remplit d'après cet énoncé ; sans effet si la réponse se voit. */
+    val enonceARemplir: String? = null
 )
 
 /**
@@ -60,7 +79,7 @@ data class DemandeAccesPublic(
  */
 class AccesPublicsViewModel(
     private val fournisseur: suspend () -> ServiceAccesPublics?,
-    private val site: () -> String,
+    val site: () -> String,
     dispatcher: CoroutineDispatcher = AppDispatchers.Main,
     /** Écrit l'archive (boîte « Enregistrer sous » ou téléchargement) ; faux : abandonné. */
     private val enregistrerZip: suspend (contenu: ByteArray, nomFichier: String) -> Boolean = ::exporterZip
@@ -118,9 +137,11 @@ class AccesPublicsViewModel(
      * serveur la refuse, l'accès créé pour elle est retiré : aucun accès vide ne reste derrière.
      */
     fun publier(demande: DemandeAccesPublic, exporter: suspend () -> String): Job? = action { s ->
-        val contenu = preparerFichePublique(exporter(), demande.choix)
+        val complet = preparerFichePublique(exporter(), ChoixFichePublique(demande.consultations))
         suspend fun ranger(accesId: String) =
-            s.mettreFiche(accesId, demande.titreFiche, demande.animalId, contenu)
+            s.mettreFiche(
+                accesId, demande.titreFiche, demande.animalId, complet, demande.reponse, demande.enonceARemplir
+            )
 
         val acces = if (demande.accesId != null) {
             ranger(demande.accesId)
@@ -137,6 +158,54 @@ class AccesPublicsViewModel(
         remplacer(acces)
         _ecran.update { it.copy(publie = acces) }
     }
+
+    /** Range dans un accès la fiche publique [complet], avec sa réponse, comme [reponse] le demande. */
+    private suspend fun ServiceAccesPublics.mettreFiche(
+        accesId: String,
+        titre: String,
+        animalId: String?,
+        complet: String,
+        reponse: ReponseMontree,
+        enonceARemplir: String? = null
+    ): AccesPublic {
+        if (reponse == ReponseMontree.TOUT_DE_SUITE) return mettreFiche(accesId, titre, animalId, complet)
+        // Fiche à remplir : les valeurs sont déjà une partie de la réponse, même sans ration proposée
+        val parties = if (enonceARemplir == null) separerCorrige(complet)
+        else EnonceEtCorrige(sansValeurs(complet, enonceARemplir), complet)
+        val corrige = parties.corrige.takeIf { reponse == ReponseMontree.APRES }
+        return mettreFiche(accesId, titre, animalId, parties.enonce, corrige)
+    }
+
+    /** Énoncé proposé pour une fiche donnée sans ses valeurs ; null s'il n'a pas pu être écrit. */
+    suspend fun proposerEnonce(consultations: Set<String>, exporter: suspend () -> String): String? =
+        lireOuNull("AccesPublics", "Énoncé non proposé") {
+            enonceDesValeurs(preparerFichePublique(exporter(), ChoixFichePublique(consultations)))
+        }
+
+    /**
+     * Range aussi dans [cible] une [fiche] de [source], sans la préparer de nouveau : un corrigé de livre sert à un TD
+     * (l'énoncé d'abord, le corrigé gardé à part), celui d'un TD sert à un livre (le corrigé se lit tout de suite).
+     * Une copie du même animal déjà dans [cible] est remplacée.
+     */
+    fun reutiliser(source: AccesPublic, fiche: FicheDAcces, cible: AccesPublic): Job? =
+        action(translate("tp.reutiliser.fait", fiche.title, cible.title)) { s ->
+            val lue = s.maFiche(source.id, fiche.id)
+            val corrige = lue.correction
+            remplacer(
+                when {
+                    cible.book -> s.mettreFiche(cible.id, lue.title, lue.animalId, corrige ?: lue.content)
+                    // D'un TD à l'autre, l'énoncé reste tel quel : la fiche peut être à remplir
+                    corrige != null -> s.mettreFiche(cible.id, lue.title, lue.animalId, lue.content, corrige)
+                    else -> s.mettreFiche(cible.id, lue.title, lue.animalId, lue.content, ReponseMontree.APRES)
+                }
+            )
+        }
+
+    /** Montre les corrigés gardés à part (la séance est finie), ou les cache de nouveau. */
+    fun montrerCorriges(acces: AccesPublic, montrer: Boolean): Job? =
+        action(translate(if (montrer) "tp.corriges.montres" else "tp.corriges.caches", acces.title)) {
+            remplacer(it.modifier(acces.id, corrigesMontres = montrer))
+        }
 
     /** Supprime l'accès créé pour une fiche refusée ; à défaut, le montre dans la liste. */
     private suspend fun retirerAccesVide(service: ServiceAccesPublics, acces: AccesPublic) {

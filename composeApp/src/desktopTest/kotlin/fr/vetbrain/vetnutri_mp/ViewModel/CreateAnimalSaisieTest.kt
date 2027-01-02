@@ -1,5 +1,7 @@
 package fr.vetbrain.vetnutri_mp.ViewModel
 
+import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
+import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Repository.InMemoryAnimalRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -58,6 +60,25 @@ class CreateAnimalSaisieTest {
         assertFalse(vm.nomManquant.value)
         vm.saveAnimal()
         assertEquals(1, depot.getAllAnimals().size)
+    }
+
+    @Test
+    fun troupeauSansEspeceNiPoids_refuseJusquALaSaisie() = runTest {
+        val vm = CreateAnimalViewModel(depot)
+        vm.nommer("Brebis")
+        fun groupe(espece: String?, poids: Double) = vm.updateAnimal(
+            vm.animal.value.copy(typesTroupeau = mutableListOf(TypeAnimalTroupeau(espece = espece, poids = poids)))
+        )
+        for ((espece, poids) in listOf(null to 60.0, Espece.CHEVAL.name to 0.0)) {
+            groupe(espece, poids)
+            vm.saveAnimal()
+            assertTrue(vm.groupesIncomplets.value, "$espece, $poids kg")
+        }
+        assertEquals(0, depot.getAllAnimals().size)
+        groupe(Espece.CHEVAL.name, 500.0)
+        vm.saveAnimal()
+        assertFalse(vm.groupesIncomplets.value)
+        assertEquals(Espece.CHEVAL, depot.getAllAnimals().single().getEspece())
     }
 
     @Test

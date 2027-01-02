@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.BoutonPrincipal
+import fr.vetbrain.vetnutri_mp.Data.EcartEnergie
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
@@ -27,11 +28,12 @@ import fr.vetbrain.vetnutri_mp.Utils.TextUtils
 import kotlinx.coroutines.delay
 
 /**
- * Tant que l'énergie est loin du besoin, les alertes sur les nutriments traduisent surtout la quantité :
- * le dire, et proposer de l'ajuster d'un geste ([onAjuster] null : ration non modifiable).
+ * Tant que l'énergie est loin du besoin, les manques (ou les excès, selon l'[ecart]) traduisent surtout la quantité :
+ * dire qu'ils sont affichés en plus pâle et pourquoi, et proposer de l'ajuster d'un geste ([onAjuster] null : ration
+ * non modifiable).
  */
 @Composable
-internal fun BandeauEnergie(pourcentageCouverture: Double, onAjuster: (() -> Unit)?) {
+internal fun BandeauEnergie(ecart: EcartEnergie, pourcentageCouverture: Double, onAjuster: (() -> Unit)?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = AppSizes.elevationSmall,
@@ -43,7 +45,13 @@ internal fun BandeauEnergie(pourcentageCouverture: Double, onAjuster: (() -> Uni
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = translate("rations.energieDAbord", TextUtils.formatDecimal(pourcentageCouverture, 0)),
+                text = translate(
+                    when (ecart) {
+                        EcartEnergie.INSUFFISANTE -> "rations.energieInsuffisante"
+                        EcartEnergie.EXCESSIVE -> "rations.energieExcessive"
+                    },
+                    TextUtils.formatDecimal(pourcentageCouverture, 0)
+                ),
                 style = MaterialTheme.typography.body2,
                 modifier = Modifier.weight(1f)
             )

@@ -12,8 +12,8 @@
 
 - **①** **Troupeau / groupe d’animaux** est choisi.
 - **②** L’effectif total du troupeau, somme des groupes.
-- **③** Pour chaque groupe : son nom, le nombre d’individus et leur poids moyen ; la croix retire le groupe.
-- **④** L’espèce, la race et le sexe du groupe.
+- **③** Pour chaque groupe : son nom, le nombre d’individus et leur poids moyen, obligatoire ; la croix retire le groupe.
+- **④** L’espèce, obligatoire, la race et le sexe du groupe.
 - **⑤** **Ajouter un groupe d’individus** ; un nouveau groupe reprend l’espèce du précédent.
 - **⑥** Le bouton coché enregistre le troupeau.
 

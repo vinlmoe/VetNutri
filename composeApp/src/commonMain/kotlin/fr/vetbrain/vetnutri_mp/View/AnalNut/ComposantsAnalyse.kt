@@ -237,22 +237,19 @@ internal fun CarteNutriment(
 
 /**
  * Flèche d'un seuil franchi, vers le bas pour une carence : double pour un minimum ou un maximum du référentiel, simple
- * pour un optimum ou une maladie, grise quand l'alerte passe au second plan ([attenuee]).
+ * pour un optimum ou une maladie, plus pâle quand l'énergie explique l'alerte ([attenuee]).
  */
 @Composable
 internal fun FlecheConformite(conformite: ConformiteResult, attenuee: Boolean, espace: Dp) {
     val double = conformite.niveau == NiveauBorne.CRITIQUE
-    val couleur = when {
-        attenuee -> Color.Gray.copy(alpha = 0.6f)
-        conformite.niveau == NiveauBorne.MALADIE -> conformite.niveau.couleur
-        else -> VetNutriColors.Error
-    }
+    val couleur =
+        if (conformite.niveau == NiveauBorne.MALADIE) conformite.niveau.couleur else VetNutriColors.Error
     Row(horizontalArrangement = Arrangement.spacedBy(espace)) {
         repeat(if (double) 2 else 1) {
             Icon(
                 imageVector = if (conformite.carence) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
                 contentDescription = conformite.description,
-                tint = couleur,
+                tint = couleur.siAttenuee(attenuee),
                 modifier = Modifier.size(if (double) 10.dp else 12.dp)
             )
         }

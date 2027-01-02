@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.BasicAppTextField
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Components.couleurDiscrete
 import fr.vetbrain.vetnutri_mp.Data.BilanEnergetique
 import fr.vetbrain.vetnutri_mp.Data.ConsultationEv
@@ -244,6 +245,7 @@ private fun enKcalParJour(energie: Double?): String =
 /** Titre d'une section et, si elle s'ouvre en grand, sa loupe. */
 @Composable
 private fun TitreDeSection(cleTitre: String, cleLoupe: String? = null, onExpand: () -> Unit = {}) {
+    val tactile = LocalEcranTactile.current
     Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = translate(cleTitre),
@@ -251,12 +253,12 @@ private fun TitreDeSection(cleTitre: String, cleLoupe: String? = null, onExpand:
             fontWeight = FontWeight.Bold,
             color = VetNutriColors.Primary
         )
-        if (cleLoupe != null) IconButton(onClick = onExpand, modifier = Modifier.size(16.dp)) {
+        if (cleLoupe != null) IconButton(onClick = onExpand, modifier = Modifier.size(if (tactile) 48.dp else 16.dp)) {
             Icon(
                 imageVector = Icons.Filled.Search,
                 contentDescription = translate(cleLoupe),
                 tint = VetNutriColors.Primary,
-                modifier = Modifier.size(12.dp)
+                modifier = Modifier.size(if (tactile) 20.dp else 12.dp)
             )
         }
     }

@@ -9,11 +9,19 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import fr.vetbrain.vetnutri_mp.Data.AnimalApi
 import fr.vetbrain.vetnutri_mp.Data.ChoixFichePublique
+import fr.vetbrain.vetnutri_mp.Utils.enTexte
+import fr.vetbrain.vetnutri_mp.Localization.nombreLisible
+import fr.vetbrain.vetnutri_mp.Data.ConsultationApi
 import fr.vetbrain.vetnutri_mp.Data.NOM_ANIMAL_ANONYME
 import fr.vetbrain.vetnutri_mp.Data.ParametresTypeTroupeau
+import fr.vetbrain.vetnutri_mp.Data.ficheDeTdCopiee
 import fr.vetbrain.vetnutri_mp.Data.jsonEchange
 import fr.vetbrain.vetnutri_mp.Data.lireFichier
+import fr.vetbrain.vetnutri_mp.Data.prefixeCopieRemise
+import fr.vetbrain.vetnutri_mp.Data.preparerCasRecu
+import fr.vetbrain.vetnutri_mp.Data.enonceDesValeurs
 import fr.vetbrain.vetnutri_mp.Data.preparerFichePublique
+import fr.vetbrain.vetnutri_mp.Data.separerCorrige
 import fr.vetbrain.vetnutri_mp.DepotsDonnees
 import fr.vetbrain.vetnutri_mp.EnLigne.DonneesVisiteur
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationManager
@@ -31,16 +39,23 @@ import fr.vetbrain.vetnutri_mp.Sync.AppelApi
 import fr.vetbrain.vetnutri_mp.Sync.SyncException
 import fr.vetbrain.vetnutri_mp.Sync.configurerClientSync
 import fr.vetbrain.vetnutri_mp.Sync.texte
+import fr.vetbrain.vetnutri_mp.Theme.VetNutriTheme
 import fr.vetbrain.vetnutri_mp.Utils.CodeQr
 import fr.vetbrain.vetnutri_mp.Utils.attendre
 import fr.vetbrain.vetnutri_mp.Utils.createPreferencesStorage
 import fr.vetbrain.vetnutri_mp.Utils.lireJson
 import fr.vetbrain.vetnutri_mp.Utils.routeInconnue
+import fr.vetbrain.vetnutri_mp.View.AnimalDetailView
 import fr.vetbrain.vetnutri_mp.View.AppVisiteur
+import fr.vetbrain.vetnutri_mp.View.CopieDeTdView
 import fr.vetbrain.vetnutri_mp.View.titreProposePourEtudiants
 import fr.vetbrain.vetnutri_mp.ViewModel.AccesPublicsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.AccesVisiteurViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailSection
 import fr.vetbrain.vetnutri_mp.ViewModel.DemandeAccesPublic
+import fr.vetbrain.vetnutri_mp.ViewModel.MesTdViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.ModelesDeFiche
+import fr.vetbrain.vetnutri_mp.ViewModel.ReponseMontree
 import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -479,6 +494,9 @@ class AccesPublicsTest {
         val appels = mutableListOf<Pair<String, String?>>()
         private var livre = false
 
+        /** Fiche rendue à son auteur. */
+        var fiche = "{}"
+
         private fun acces(vararg fiches: String, etat: String = "open"): String {
             val liste = fiches.joinToString { """{"id":"f1","title":"$it","animalId":"ex-rex","bytes":10}""" }
             return """{"access":{"id":"a1","code":"ABCDEFGHJK","title":"TD 3","state":"$etat","book":$livre,
@@ -492,6 +510,7 @@ class AccesPublicsTest {
             return when {
                 anterieur -> routeInconnue()
                 appel == "GET /public-accesses" -> """{"canCreate":true,"books":$admin,"accesses":[]}"""
+                methode == "GET" -> fiche
                 chemin.endsWith("/files") && refuserFiche ->
                     throw ApiException(422, "public_access_not_anonymous", REFUS)
                 chemin.endsWith("/files") -> acces("Chien")
@@ -506,10 +525,15 @@ class AccesPublicsTest {
         AccesPublicsViewModel({ ClientAccesPublics(faux) }, { "https://vetnutri.fr" }, Dispatchers.Default)
 
     /** Publie la fiche de Rex, sans corrigé, dans l'accès [accesId] ou dans un nouvel accès. */
-    private suspend fun AccesPublicsViewModel.publierRex(accesId: String? = null, fin: FinDAcces = FinDAcces(30)) {
+    private suspend fun AccesPublicsViewModel.publierRex(
+        accesId: String? = null,
+        fin: FinDAcces = FinDAcces(30),
+        reponse: ReponseMontree = ReponseMontree.JAMAIS,
+        enonce: String? = null
+    ) {
         val demande = DemandeAccesPublic(
             accesId, titre = "TD 3", consigne = "", fin = fin, titreFiche = "Chien", animalId = "ex-rex",
-            choix = ChoixFichePublique(avecCorrige = false)
+            reponse = reponse, enonceARemplir = enonce
         )
         assertNotNull(publier(demande) { exporter("ex-rex") }).join()
     }
@@ -532,7 +556,8 @@ class AccesPublicsTest {
         assertEquals("ex-rex", envoi.texte("animalId"))
         val contenu = lireFichier(envoi.texte("content"))
         assertEquals(NOM_ANIMAL_ANONYME, contenu.animals.single().name)
-        assertTrue(contenu.foods.isEmpty())
+        assertTrue(contenu.animals.single().consultations.flatMap { it.rations }.all { it.isCurrent })
+        assertEquals("null", envoi["correction"].toString(), "la réponse ne part pas")
         // Fermer, puis rouvrir
         assertNotNull(vm.fermer(vm.ecran.value.acces.single())).join()
         assertFalse(vm.ecran.value.acces.single().ouvert)
@@ -583,6 +608,184 @@ class AccesPublicsTest {
             listOf("POST /public-accesses/a1/files", "PATCH /public-accesses/a1", "DELETE /public-accesses/a1"),
             refus.appels.takeLast(3).map { it.first }
         )
+    }
+
+    /** L'énoncé part avec son corrigé à part, sur les mêmes identifiants ; le même corrigé sert à un livre et à un TD. */
+    @Test
+    fun leCorrigeEstGardeAPartPuisReutilise() = essai {
+        val faux = FauxEnseignant(admin = true)
+        val vm = enseignant(faux)
+        vm.publierRex(reponse = ReponseMontree.APRES)
+        val envoi = lireJson(faux.appels.last().second)
+        val enonce = lireFichier(envoi.texte("content")).animals.single()
+        val corrige = lireFichier(envoi.texte("correction")).animals.single()
+        assertEquals(enonce.consultations.map { it.uuid }, corrige.consultations.map { it.uuid })
+        assertTrue(corrige.consultations.flatMap { it.rations }.any { !it.isCurrent })
+        assertFalse("Ration ménagère" in envoi.texte("content").orEmpty(), "l'énoncé ne dit rien de la réponse")
+
+        val acces = vm.ecran.value.acces.single()
+        assertNotNull(vm.montrerCorriges(acces, true)).join()
+        assertEquals("""{"correctionsShown":true}""", faux.appels.last().second)
+
+        // D'un livre (corrigé visible) vers un TD : séparé de nouveau ; d'un TD vers un livre : le corrigé
+        for ((gardee, corrigeGarde) in listOf(
+            envoi.texte("correction") to null, envoi.texte("content") to envoi.texte("correction")
+        )) {
+            faux.fiche = buildJsonObject {
+                put("title", "Chien")
+                put("animalId", "ex-rex")
+                put("content", gardee)
+                corrigeGarde?.let { put("correction", it) }
+            }.toString()
+            val fiche = acces.files.firstOrNull() ?: FicheDAcces("f1", title = "Chien")
+            assertNotNull(vm.reutiliser(acces, fiche, acces.copy(id = "a2"))).join()
+            assertNull(vm.ecran.value.erreur)
+            val versTd = lireJson(faux.appels.last().second)
+            assertEquals("POST /public-accesses/a2/files", faux.appels.last().first)
+            assertEquals(envoi.texte("content"), versTd.texte("content"))
+            assertEquals(envoi.texte("correction"), versTd.texte("correction"))
+            assertNotNull(vm.reutiliser(acces, fiche, acces.copy(id = "a3", book = true))).join()
+            val versLivre = lireJson(faux.appels.last().second)
+            assertEquals(envoi.texte("correction"), versLivre.texte("content"))
+            assertEquals("null", versLivre["correction"].toString())
+        }
+    }
+
+    /** Fiche sans valeurs : tout se saisit, l'énoncé proposé dit ce qui est retiré, et le corrigé garde la fiche entière. */
+    @Test
+    fun uneFicheSansValeursSeDonneAvecSonEnonce() = essai {
+        val complet = preparerFichePublique(exporter("ex-rex"))
+        val origine = lireFichier(complet).animals.single()
+        val premiere = origine.consultations.minBy { it.date!! }
+        val enonce = enonceDesValeurs(complet)
+        assertTrue("Poids : ${nombreLisible(premiere.weightKg!!)} kg" in enonce, enonce)
+        assertTrue(translate("enonce.naissance", origine.birthdate!!.enTexte()) in enonce)
+        assertFalse("Ration ménagère" in enonce, "la ration proposée est la réponse")
+        premiere.rations.first { it.isCurrent }.items.forEach { assertTrue("${nombreLisible(it.quantity)} g" in enonce) }
+
+        val faux = FauxEnseignant()
+        val vm = enseignant(faux)
+        vm.publierRex(reponse = ReponseMontree.APRES, enonce = enonce)
+        assertNull(vm.ecran.value.erreur)
+        val envoi = lireJson(faux.appels.last().second)
+        assertEquals(complet, envoi.texte("correction"))
+        val vide = lireFichier(envoi.texte("content"))
+        val animal = vide.animals.single()
+        assertEquals(origine.specieId, animal.specieId)
+        assertEquals(origine.consultations.map { it.uuid to it.date }, animal.consultations.map { it.uuid to it.date })
+        assertTrue(animal.birthdate == null && animal.breed.isEmpty() && animal.weights.isEmpty())
+        val debut = animal.consultations.minBy { it.date!! }
+        assertEquals(enonce, debut.observation)
+        assertTrue(debut.rations.single().let { it.isCurrent && it.items.isEmpty() })
+        animal.consultations.forEach { c ->
+            assertEquals(ConsultationApi(c.uuid, c.date, observation = c.observation, rations = c.rations), c)
+        }
+        assertTrue(vide.references.isEmpty())
+
+        // Dans un autre TD, la fiche reste à remplir
+        faux.fiche = buildJsonObject {
+            put("title", "Chien")
+            put("content", envoi.texte("content"))
+            put("correction", complet)
+        }.toString()
+        val acces = vm.ecran.value.acces.single()
+        assertNotNull(vm.reutiliser(acces, acces.files.single(), acces.copy(id = "a2"))).join()
+        val versTd = lireJson(faux.appels.last().second)
+        assertEquals(envoi.texte("content"), versTd.texte("content"))
+        assertEquals(complet, versTd.texte("correction"))
+
+        // Réponse visible tout de suite : rien à remplir
+        vm.publierRex(reponse = ReponseMontree.TOUT_DE_SUITE, enonce = enonce)
+        assertEquals(complet, lireJson(faux.appels.last().second).texte("content"))
+    }
+
+    /** L'étudiant copie l'énoncé dans sa base, y travaille, puis passe au corrigé et revient à sa copie. */
+    @Test
+    fun lEtudiantCopieLeTdPuisLeCompareAuCorrige() = runBlocking(Dispatchers.Swing) {
+        val complet = preparerFichePublique(exporter("ex-rex"))
+        val parties = separerCorrige(complet)
+        val fiche = "0b9c1f34-2c5d-4e6f-8a7b-1234567890ab"
+        val prete = preparerCasRecu(fiche, parties.enonce, emptySet(), emptySet(), titreDuCas = "Cas 1", lecteur = "moi/e")
+        val animalId = assertNotNull(prete.animalId)
+        assertEquals(fiche, ficheDeTdCopiee(animalId))
+        assertNull(ficheDeTdCopiee("ex-rex"))
+        // Duplicata d'un cas reçu : pas un TD
+        assertNull(ficheDeTdCopiee(prefixeCopieRemise(fiche, 3) + "ex-rex"))
+
+        var montre = false
+        val api = object : AppelApi {
+            override suspend fun appelJson(methode: String, chemin: String, corps: String?): String {
+                assertEquals("GET /public-accesses/corrections/$fiche", "$methode $chemin")
+                return buildJsonObject {
+                    put("available", true)
+                    if (montre) put("content", complet)
+                }.toString()
+            }
+        }
+        val modeles = ModelesDeFiche(DonneesVisiteur.ouvrir(assertNotNull(prete.json)))
+        modeles.detail.openAnimalIfPresent(animalId, {}) {}
+        modeles.detail.navigateTo(AnimalDetailSection.RATIONS)
+        val scene = ImageComposeScene(1280, 900, Density(1f), Dispatchers.Swing) {
+            VetNutriTheme {
+                CopieDeTdView(fiche, modeles.detail, { ClientAccesPublics(api) }) {
+                    AnimalDetailView(modeles.detail, modeles.reglages, {})
+                }
+            }
+        }
+        suspend fun montrer(texte: String): SemanticsNode {
+            var trouve: SemanticsNode? = null
+            attendre("« $texte » absent") {
+                scene.render(System.nanoTime())
+                trouve = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
+                    .firstOrNull { n ->
+                        n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == texte }
+                    }
+                trouve != null
+            }
+            return trouve!!
+        }
+        suspend fun cliquer(texte: String) =
+            assertTrue(assertNotNull(montrer(texte).config[SemanticsActions.OnClick].action).invoke())
+        try {
+            cliquer(translate("td.corrige"))
+            montrer(translate("td.corriges.attente"))
+            montre = true
+            cliquer(translate("td.corrige"))
+            montrer(translate("td.corrige.lectureSeule"))
+            montrer(NOM_ANIMAL_ANONYME)
+            cliquer(translate("td.maCopie"))
+            montrer("Cas 1")
+            assertEquals(AnimalDetailSection.RATIONS, modeles.detail.currentSection.value)
+            assertFalse(modeles.detail.lectureSeule.value)
+        } finally {
+            scene.close()
+        }
+    }
+
+    @Test
+    fun lEtudiantOuvreLeTdParSonCode() = essai {
+        val appels = mutableListOf<Pair<String, String?>>()
+        val vm = MesTdViewModel({
+            ClientAccesPublics(object : AppelApi {
+                override suspend fun appelJson(methode: String, chemin: String, corps: String?): String {
+                    appels += "$methode $chemin" to corps
+                    return if ("fileId" in corps.orEmpty()) """{"id":"f1","title":"Cas 1","content":"{}"}"""
+                    else """{"title":"TD 3","corrections":false,"files":[{"id":"f1","number":1,"title":"Cas 1",
+                        "correction":true}]}"""
+                }
+            })
+        }, Dispatchers.Default)
+        assertNull(vm.ouvrir("abc"))
+        assertNotNull(vm.ouvrir("https://vetnutri.fr/#tp=abcdefghjk")).join()
+        val td = assertNotNull(vm.ecran.value.td)
+        assertTrue(td.files.single().correction && !td.corrections)
+        var lue: FicheVisitee? = null
+        assertNotNull(vm.copier(td.files.single()) { lue = it }).join()
+        assertEquals("Cas 1", lue?.title)
+        assertEquals("f1", vm.ecran.value.copie)
+        vm.copieFinie(null)
+        assertNull(vm.ecran.value.copie)
+        assertTrue(appels.all { it.first == "POST /public-accesses/read" && "ABCDEFGHJK" in it.second.orEmpty() })
     }
 
     @Test

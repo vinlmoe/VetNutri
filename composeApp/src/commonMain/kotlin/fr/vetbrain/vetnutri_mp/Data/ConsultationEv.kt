@@ -93,5 +93,7 @@ const val AUCUNE_RATION_COCHEE = "-"
 
 /** Rations de l'ordonnance : celles qui y sont cochées ; tant qu'aucun choix n'est fait, les rations proposées. */
 fun ConsultationEv.rationsDeLOrdonnance(): Set<String> =
-    prescriptionSelectedRationIds.ifEmpty { rations.filter { !it.actual }.map { it.uuid } }.toSet() -
-        AUCUNE_RATION_COCHEE
+    prescriptionSelectedRationIds.toSet().ifEmpty { rationsProposees() } - AUCUNE_RATION_COCHEE
+
+/** Rations du traitement : la ration actuelle, situation de départ, n'en est pas. */
+fun ConsultationEv.rationsProposees(): Set<String> = rations.filter { !it.actual }.map { it.uuid }.toSet()

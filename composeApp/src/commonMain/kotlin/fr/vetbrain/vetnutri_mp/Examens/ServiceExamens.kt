@@ -18,6 +18,9 @@ import kotlinx.serialization.Serializable
  * copies remises, notes et publication, clé d'inscription des étudiants).
  */
 interface ServiceExamens {
+    /** Épreuves sans compte, en salle surveillée. */
+    val sessions: SessionsExamen
+
     // Étudiant
     suspend fun ecolesEtudiant(): List<EcoleEtudiant>
 
@@ -44,6 +47,9 @@ interface ServiceExamens {
     suspend fun modifierExamen(ecoleId: String, examenId: String, saisie: SaisieExamen): ExamenEnLigne
     suspend fun supprimerExamen(ecoleId: String, examenId: String)
     suspend fun copiesRemises(ecoleId: String, examenId: String, avecCopies: Boolean): List<CopieRemise>
+
+    /** Les mêmes, avec les questions et les réponses des épreuves sans compte, mais sans les copies. */
+    suspend fun reponsesRemises(ecoleId: String, examenId: String): List<CopieRemise>
     suspend fun enregistrerNotes(ecoleId: String, examenId: String, notes: List<NoteAEnvoyer>): NotesEnregistrees
 
     /** Publie (après la clôture seulement : 409 exam_still_open avant) ou dépublie les notes. */
@@ -58,6 +64,7 @@ interface ServiceExamens {
 
 /** [ServiceExamens] par l'API, pour les deux clients (voir [AppelApi]). */
 class ClientExamens(private val api: AppelApi) : ServiceExamens {
+    override val sessions: SessionsExamen = ClientSessionsExamen(api)
 
     private fun examen(ecoleId: String, id: String) = cheminEspace(ecoleId, "/exams/${id.encodeURLPathPart()}")
     private fun inscription(ecoleId: String) = "/student/schools/${ecoleId.encodeURLPathPart()}"
@@ -123,6 +130,9 @@ class ClientExamens(private val api: AppelApi) : ServiceExamens {
         }
         return copies
     }
+
+    override suspend fun reponsesRemises(ecoleId: String, examenId: String): List<CopieRemise> =
+        api.lire<ReponseCopiesRemises>("GET", "${examen(ecoleId, examenId)}/submissions?withAnswers=1").submissions
 
     override suspend fun enregistrerNotes(
         ecoleId: String,

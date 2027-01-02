@@ -18,6 +18,7 @@ import fr.vetbrain.vetnutri_mp.ViewModel.FoodEditViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.FoodListViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.ImportViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.LegacyMigrationViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.MesTdViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.MultiRationViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.NewReferenceEvViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.PrevisionPoidsViewModel
@@ -52,5 +53,7 @@ internal class AppNavModels(
     /** Cas envoyés pour avis : partagé par l'écran des cas et la fiche animal (cas ouvert, commentaires). */
     val casViewModel: CasViewModel,
     /** Accès publics (TP, TD) : partagé par la fiche animal, qui y range une fiche, et l'écran des cas. */
-    val accesPublicsViewModel: AccesPublicsViewModel
+    val accesPublicsViewModel: AccesPublicsViewModel,
+    /** TD ouvert par un étudiant dans l'onglet « Mes TD ». */
+    val mesTdViewModel: MesTdViewModel
 )

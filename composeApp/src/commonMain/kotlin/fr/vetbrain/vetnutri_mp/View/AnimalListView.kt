@@ -388,7 +388,7 @@ private fun ResumeAnimal(animal: AnimalEv, enExamen: Boolean, dossiersExamen: Bo
     if (animal.estTroupeau) ligne(
         translate(
             "troupeau.resumeListe",
-            animal.effectifTroupeau.toString(), animal.typesTroupeau.orEmpty().size.toString()
+            texteNbAnimaux(animal.effectifTroupeau), animal.typesTroupeau.orEmpty().size.toString()
         ),
         VetNutriColors.Primary
     )

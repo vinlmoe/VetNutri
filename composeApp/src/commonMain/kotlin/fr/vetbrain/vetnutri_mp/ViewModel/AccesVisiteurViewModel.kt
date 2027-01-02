@@ -20,8 +20,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Fiche ouverte par un visiteur, sur ses propres données en mémoire ; [numero] : 0 si le serveur n'en donne pas. */
-data class FicheDuVisiteur(val id: String, val numero: Int, val titre: String, val donnees: DonneesVisiteur)
+/**
+ * Fiche ouverte par un visiteur, sur ses propres données en mémoire ; [numero] : 0 si le serveur n'en donne pas.
+ * [corrige] : le corrigé gardé à part, une fois montré par l'enseignant.
+ */
+data class FicheDuVisiteur(
+    val id: String,
+    val numero: Int,
+    val titre: String,
+    val donnees: DonneesVisiteur,
+    val corrige: DonneesVisiteur? = null
+)
 
 /** État de la page d'un visiteur : l'accès ouvert, puis la fiche lue. */
 data class EcranVisiteur(
@@ -85,7 +94,8 @@ class AccesVisiteurViewModel(
     /** Lit [fiche] et la prépare dans des données en mémoire. */
     private suspend fun lire(code: String, fiche: FicheDAcces): FicheDuVisiteur {
         val lue = lecteur.fiche(code, fiche.id)
-        return FicheDuVisiteur(lue.id, fiche.number, lue.title, DonneesVisiteur.ouvrir(lue.content))
+        val corrige = lue.correction?.let { DonneesVisiteur.ouvrir(it) }
+        return FicheDuVisiteur(lue.id, fiche.number, lue.title, DonneesVisiteur.ouvrir(lue.content), corrige)
     }
 
     /** Une seule ouverture à la fois. */

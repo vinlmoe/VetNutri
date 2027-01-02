@@ -48,6 +48,8 @@ import fr.vetbrain.vetnutri_mp.Service.FileService
 import fr.vetbrain.vetnutri_mp.Sync.MemoireSessionStore
 import fr.vetbrain.vetnutri_mp.Sync.SyncApiClient
 import fr.vetbrain.vetnutri_mp.Sync.SyncException
+import fr.vetbrain.vetnutri_mp.Utils.attendre
+import fr.vetbrain.vetnutri_mp.ViewModel.CrossConsultationAnalysisViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.ExamGradingViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.ExamensEnLigneViewModel
 import java.nio.file.Files
@@ -309,14 +311,14 @@ class ExamensEnLigneTest {
             CopieRemise(id, "u$id", nom, "$id@test.invalid", numero, copy = contenu)
         val copies = listOf(
             copie("1", "Zoé Dû", "42"), copie("2", "zoé dû", "42"), copie("3", "../../etc/passwd"),
-            copie("4", "=1+1", contenu = null), copie("5", null)
+            copie("4", "=1+1", contenu = null), copie("5", null), copie("6", "Ali", "7").copy(caseNumber = 2)
         )
         val fichiers = lireZip(ArchiveCopies.creer(copies, listOf("Fichier", "Étudiant")))
         assertEquals(
-            setOf("copies.csv", "42_Zoé_Dû.json", "42_zoé_dû-2.json", "etc_passwd.json", "copie.json"), fichiers.keys
+            setOf("copies.csv", "42_Zoé_Dû.json", "42_zoé_dû-2.json", "etc_passwd.json", "copie.json", "7_Ali_cas2.json"), fichiers.keys
         )
         val lignes = fichiers.getValue("copies.csv").trim().lines()
-        assertEquals(6, lignes.size)
+        assertEquals(7, lignes.size)
         assertTrue(lignes[4].startsWith(";'=1+1;"), lignes[4])
     }
 
@@ -502,6 +504,64 @@ class ExamensEnLigneTest {
         assertNotNull(base.references.getReferenceEvById(p + "ref-perso"))
         val importe = assertNotNull(base.animaux.getAnimalById(p + "animal-etudiant"))
         assertEquals(p + "ref-perso", importe.consultations.first().referenceGeneraleId)
+    }
+
+    /** Copies d'un examen à deux cas, avec des questions : un exercice par cas, et les réponses dans la note. */
+    @Test
+    fun copiesAvecCasTiresAuSortEtQuestions() = runBlocking<Unit> {
+        System.setProperty("user.home", home.absolutePath)
+        val (prof, ecoleId) = examenAvecCopie(exportAnimal())
+        val rendues = ReponsesRendues(
+            questions = listOf(
+                QuestionExamen(
+                    "q1", type = TypeQuestion.UN_CHOIX, text = "Excès ?", points = 2.0,
+                    choices = listOf(ChoixPropose("Phosphore", true), ChoixPropose("Fer"))
+                ),
+                QuestionExamen("q2", text = "Pourquoi ?", points = 4.0, expected = "Maladie rénale")
+            ),
+            answers = mapOf("q1" to ReponseQuestion(choices = listOf(0)), "q2" to ReponseQuestion(text = "Le rein"))
+        )
+        val avecCas = object : ServiceExamens by prof {
+            override suspend fun copiesRemises(ecoleId: String, examenId: String, avecCopies: Boolean) =
+                prof.copiesRemises(ecoleId, examenId, avecCopies).map { it.copy(caseNumber = 2, answers = rendues) }
+
+            override suspend fun reponsesRemises(ecoleId: String, examenId: String) =
+                prof.reponsesRemises(ecoleId, examenId).map { it.copy(caseNumber = 2, answers = rendues) }
+        }
+        val base = BaseEnseignant(db)
+        val notation = base.notation
+        base.choisirExamen(prof, ecoleId)
+        base.charger(avecCas)
+        assertEquals("EX1-2", notation.exerciseIdCourant.value)
+        val animalId = assertNotNull(base.animaux.getAllAnimals().singleOrNull { remiseDeLAnimal(it.uuid) != null }).uuid
+        assertEquals("EX1-2", base.animaux.getAnimalById(animalId)?.examExerciseId)
+        // L'exercice du cas retrouve l'examen en ligne
+        assertEquals("EX1", base.choisirExamen(prof, ecoleId, exercice = "EX1-2").examen.exerciseCode)
+
+        notation.chargerExamenSiNouveau("NUT1", "EX1-2")
+        attendre("points des questions absents") { notation.pointsDisponibles.value == 6.0 }
+        val analyse = CrossConsultationAnalysisViewModel(base.animaux, base.consultations, base.references, base.equations)
+        analyse.loadConsultations()
+        attendre("copie absente") { analyse.allItems.value.any { it.animalId == animalId } }
+        notation.computeGrades(analyse.allItems.value.filter { it.animalId == animalId }, "NUT1", "EX1-2")
+        val note = notation.grades.value.single()
+        assertEquals(2.0, note.finalScore, "la réponse courte attend l'enseignant")
+        assertEquals(listOf(false, true), note.detail.questionResults.map { it.aNoter })
+        notation.noterLaReponse(note.studentId, "q2", 9.0)
+        assertEquals(6.0, notation.grades.value.single().finalScore, "pas plus que les points de la question")
+        notation.noterLaReponse(note.studentId, "q2", 3.0)
+        notation.computeGrades(analyse.allItems.value.filter { it.animalId == animalId }, "NUT1", "EX1-2")
+        assertEquals(5.0, notation.grades.value.single().finalScore, "recalculer garde les points donnés")
+        val publiee = notesAPublier(notation.grades.value, notation.rule.value) { it.libelle }.single()
+        assertEquals(listOf("Excès ?" to 2.0, "Pourquoi ?" to 3.0), publiee.detail.takeLast(2).map { it.label to it.points })
+
+        // Autre appareil, ou version web rouverte (sans fichiers) : les réponses reviennent du serveur
+        val fichiers = home.walk().filter { it.name == "reponses.json" }.toList()
+        assertTrue(fichiers.isNotEmpty() && fichiers.all { it.delete() })
+        val ailleurs = BaseEnseignant(db)
+        ailleurs.choisirExamen(avecCas, ecoleId, exercice = "EX1-2")
+        ailleurs.notation.chargerExamenSiNouveau("NUT1", "EX1-2")
+        attendre("réponses non relues") { ailleurs.notation.pointsDisponibles.value == 6.0 }
     }
 
     @Test

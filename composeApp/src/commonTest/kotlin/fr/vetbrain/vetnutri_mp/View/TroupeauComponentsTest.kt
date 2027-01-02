@@ -61,7 +61,8 @@ class TroupeauComponentsTest {
     @Test
     fun formatage_nombresEtGrammes() {
         val nombres = mapOf(
-            1234.6 to "1235", 12.5 to "12.5", 0.125 to "0.125", null to "—", Double.NaN to "—", -2.5 to "-2.50"
+            1234.6 to "1235", 12.5 to "12.5", 0.125 to "0.125", null to "—", Double.NaN to "—", -2.5 to "-2.50",
+            0.0 to "0"
         )
         for ((nombre, attendu) in nombres) assertEquals(attendu, formaterNombreTroupeau(nombre), "$nombre")
         assertEquals("250.0 g", formaterGrammesTroupeau(250.0))

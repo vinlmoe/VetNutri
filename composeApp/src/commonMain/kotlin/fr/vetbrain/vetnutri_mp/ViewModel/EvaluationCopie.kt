@@ -54,11 +54,12 @@ internal fun evaluerCopie(bareme: ExamGradingRuleSet, copie: ConsultationItem): 
     )
 }
 
-/** Points obtenus à tous les critères, avant le calcul de la note. */
+/** Points obtenus à tous les critères et aux questions, avant le calcul de la note. */
 internal fun pointsObtenus(detail: ExamGradeDetail): Double {
     val entiers = detail.ingredientPoints + detail.rationPoints + detail.energyPoints +
         detail.nutrientResults.sumOf { it.points } + detail.referencePoints + detail.advicePoints
-    return entiers.toDouble() + detail.customCriteriaResults.sumOf { it.pointsAwarded }
+    return entiers.toDouble() + detail.customCriteriaResults.sumOf { it.pointsAwarded } +
+        detail.questionResults.sumOf { it.points }
 }
 
 private fun MinMaxPointsRule.respectee(valeur: Double?) = enabled && dansBornes(valeur, min, max)

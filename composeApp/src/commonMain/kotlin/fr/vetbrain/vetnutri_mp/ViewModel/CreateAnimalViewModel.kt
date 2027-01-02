@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
 import fr.vetbrain.vetnutri_mp.Data.avecEspeceDuTroupeau
+import fr.vetbrain.vetnutri_mp.Data.manques
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
 import fr.vetbrain.vetnutri_mp.Enumer.Sex
 import fr.vetbrain.vetnutri_mp.Localization.translate
@@ -33,6 +34,10 @@ class CreateAnimalViewModel(private val animalRepository: AnimalRepository) : Vi
     /** Enregistrement refusé faute de nom ; redevient faux dès qu'un nom est saisi. */
     val nomManquant: StateFlow<Boolean> = _nomManquant.asStateFlow()
 
+    private val _groupesIncomplets = MutableStateFlow(false)
+    /** Enregistrement refusé : l'espèce ou le poids d'un groupe du troupeau manque. */
+    val groupesIncomplets: StateFlow<Boolean> = _groupesIncomplets.asStateFlow()
+
     private val _saveSuccess = MutableStateFlow(false)
     val saveSuccess: StateFlow<Boolean> = _saveSuccess.asStateFlow()
 
@@ -54,8 +59,9 @@ class CreateAnimalViewModel(private val animalRepository: AnimalRepository) : Vi
     fun saveAnimal() {
         val saisie = _animal.value
         _nomManquant.value = saisie.nom.isBlank()
+        _groupesIncomplets.value = saisie.typesTroupeau.orEmpty().any { it.manques().isNotEmpty() }
         // Un troupeau n'a pas de champ de date : une date illisible tapée avant le choix ne bloque pas
-        if (_nomManquant.value || (_dateInvalide.value && !saisie.estTroupeau)) return
+        if (_nomManquant.value || _groupesIncomplets.value || (_dateInvalide.value && !saisie.estTroupeau)) return
         viewModelScope.launch {
             try {
                 // Troupeau : la fiche garde l'espèce du premier groupe (filtres, aliments proposés)
@@ -80,11 +86,15 @@ class CreateAnimalViewModel(private val animalRepository: AnimalRepository) : Vi
         _texteDateNaissance.value = ""
         _dateInvalide.value = false
         _nomManquant.value = false
+        _groupesIncomplets.value = false
     }
 
     /** Races connues de l'espèce [specieId]. */
     suspend fun getRacesBySpecies(specieId: String): List<String> = animalRepository.getRacesBySpecies(specieId)
 }
 
+/** Espèce d'une fiche vierge, que l'utilisateur n'a pas choisie. */
+internal val ESPECE_DE_DEPART = Espece.CHIEN
+
 /** Fiche vierge : le sexe reste « non précisé » tant qu'il n'est pas choisi. */
-private fun nouvelAnimal() = AnimalEv(specieId = Espece.CHIEN.label, sexId = Sex.ID_NON_PRECISE)
+private fun nouvelAnimal() = AnimalEv(specieId = ESPECE_DE_DEPART.label, sexId = Sex.ID_NON_PRECISE)

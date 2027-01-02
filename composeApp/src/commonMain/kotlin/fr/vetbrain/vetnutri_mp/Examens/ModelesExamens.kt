@@ -131,6 +131,7 @@ data class EcoleEtudiant(
 @Serializable
 data class CopieRemise(
     val id: String,
+    /** Vide si [withoutAccount]. */
     val studentUserId: String,
     val displayName: String? = null,
     val email: String? = null,
@@ -142,7 +143,13 @@ data class CopieRemise(
     val bytes: Int = 0,
     val animalName: String = "",
     val result: NotePubliee? = null,
-    val copy: String? = null
+    val copy: String? = null,
+    /** Rendue dans une session d'examen, sans compte : [studentNumber] est l'identifiant de la liste de l'enseignant. */
+    val withoutAccount: Boolean = false,
+    /** Cas traité, à partir de 1 (un étudiant qui en a plusieurs rend une copie par cas) ; null : l'examen n'en a qu'un. */
+    val caseNumber: Int? = null,
+    /** Questions, leur corrigé et les réponses ; null sans question. */
+    val answers: ReponsesRendues? = null
 )
 
 /** Étudiant inscrit dans l'école (vue de l'enseignant). */

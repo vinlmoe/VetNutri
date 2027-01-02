@@ -35,12 +35,12 @@ import fr.vetbrain.vetnutri_mp.Utils.aujourdhui
 import fr.vetbrain.vetnutri_mp.Utils.enTexte
 import kotlinx.datetime.yearsUntil
 
-/** Identité de l'animal, ou du troupeau et de ses groupes ; en [lectureSeule], ni modification ni suppression. */
+/** Identité de l'animal, ou du troupeau et de ses groupes ; en [lectureSeule], ni modification ni suppression ; [onDelete] null : pas de suppression. */
 @Composable
 fun AnimalIdentificationView(
     animal: AnimalEv,
     onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
     lectureSeule: Boolean = false
 ) {
@@ -55,7 +55,7 @@ fun AnimalIdentificationView(
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, translate(General.EDIT), tint = VetNutriColors.Primary)
                 }
-                IconButton(onClick = onDelete) {
+                if (onDelete != null) IconButton(onClick = onDelete) {
                     Icon(Icons.Default.Delete, translate(General.DELETE), tint = VetNutriColors.Error)
                 }
             }
@@ -107,10 +107,10 @@ fun AnimalIdentificationView(
 private fun GroupesDuTroupeau(animal: AnimalEv, types: List<TypeAnimalTroupeau>) {
     InfoRow(
         label = translate("troupeau.colTroupeau"),
-        value = translate("troupeau.nbAnimaux", animal.effectifTroupeau.toString())
+        value = texteNbAnimaux(animal.effectifTroupeau)
     )
     types.forEach { type ->
         val details = type.details(animal.especeDuGroupe(type))
-        InfoRow("  ${type.nomAffiche()}", "${type.nombre} × ${formaterNombreTroupeau(type.poids)} kg — $details")
+        InfoRow("  ${type.nomAffiche()}", "${type.nombre} × ${formaterNombreTroupeau(type.poids.takeIf { it > 0.0 })} kg — $details")
     }
 }

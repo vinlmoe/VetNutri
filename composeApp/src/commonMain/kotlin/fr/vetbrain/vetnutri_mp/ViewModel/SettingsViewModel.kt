@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import fr.vetbrain.vetnutri_mp.Data.AlimentEv
 import fr.vetbrain.vetnutri_mp.Data.AlimentEvJson
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
+import fr.vetbrain.vetnutri_mp.Data.PREFIXE_COPIE_EN_LIGNE
 import fr.vetbrain.vetnutri_mp.Data.ApiEnvelope
 import fr.vetbrain.vetnutri_mp.Data.Equation
 import fr.vetbrain.vetnutri_mp.Data.PreferencesApplication
@@ -362,6 +363,11 @@ class SettingsViewModel(
     /** JSON d'export complet d'un animal (partage en ligne). */
     suspend fun exportAnimalJson(animal: AnimalEv): String =
             exportImport().exportWithSelection(animalExportSelection(animal))
+
+    /** Animaux de la base, sans ceux importés d'une copie d'examen. */
+    suspend fun animaux(): List<AnimalEv> = withContext(AppDispatchers.IO) {
+        animalRepository.getAllAnimals().filterNot { it.uuid.startsWith(PREFIXE_COPIE_EN_LIGNE) }
+    }
 
     /** Relit un animal en base (ex. pour obtenir un jsonbinId à jour). */
     suspend fun reloadAnimal(uuid: String): AnimalEv? =

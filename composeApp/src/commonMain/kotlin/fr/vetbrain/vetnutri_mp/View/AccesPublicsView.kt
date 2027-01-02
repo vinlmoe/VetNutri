@@ -52,13 +52,13 @@ import fr.vetbrain.vetnutri_mp.Components.MenuActions
 import fr.vetbrain.vetnutri_mp.Components.TexteDiscret
 import fr.vetbrain.vetnutri_mp.Components.rememberOuvrirAdresse
 import fr.vetbrain.vetnutri_mp.Data.AnimalEv
-import fr.vetbrain.vetnutri_mp.Data.ChoixFichePublique
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Theme.AppSizes
 import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
 import fr.vetbrain.vetnutri_mp.Utils.dateHeureIsoLisible
 import fr.vetbrain.vetnutri_mp.ViewModel.AccesPublicsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.DemandeAccesPublic
+import fr.vetbrain.vetnutri_mp.ViewModel.ReponseMontree
 
 private const val TITRE_MAX = 200
 private const val CONSIGNE_MAX = 4000
@@ -155,6 +155,7 @@ fun OngletAccesPublics(viewModel: AccesPublicsViewModel) {
     var creation by remember { mutableStateOf(false) }
     var aModifier by remember { mutableStateOf<AccesPublic?>(null) }
     var aConfirmer by remember { mutableStateOf<ActionAConfirmer?>(null) }
+    var aReutiliser by remember { mutableStateOf<Pair<AccesPublic, FicheDAcces>?>(null) }
 
     Text(translate("tp.onglet.titre"), style = MaterialTheme.typography.h6)
     Text(translate("tp.onglet.aide"), style = MaterialTheme.typography.body2)
@@ -175,7 +176,7 @@ fun OngletAccesPublics(viewModel: AccesPublicsViewModel) {
         key(acces.id) {
             CarteAcces(
                 acces, viewModel, !ecran.enCours, peutPublier = !acces.book || ecran.livres,
-                onModifier = { aModifier = acces }
+                onModifier = { aModifier = acces }, onReutiliser = { aReutiliser = acces to it }
             ) { aConfirmer = it }
         }
     }
@@ -188,6 +189,13 @@ fun OngletAccesPublics(viewModel: AccesPublicsViewModel) {
         DialogueAcces(acces, ecran.livres, onDismiss = { aModifier = null }) { titre, consigne, fin ->
             viewModel.modifier(acces, titre, consigne, fin)
             aModifier = null
+        }
+    }
+    aReutiliser?.let { (source, fiche) ->
+        val cibles = ecran.acces.filter { it.id != source.id && it.ouvert && (ecran.livres || !it.book) }
+        DialogueReutiliser(fiche, cibles, onDismiss = { aReutiliser = null }) { cible ->
+            viewModel.reutiliser(source, fiche, cible)
+            aReutiliser = null
         }
     }
     aConfirmer?.let { action ->
@@ -213,6 +221,7 @@ private fun CarteAcces(
     libre: Boolean,
     peutPublier: Boolean,
     onModifier: () -> Unit,
+    onReutiliser: (FicheDAcces) -> Unit,
     onConfirmer: (ActionAConfirmer) -> Unit
 ) {
     val nouveauCode = ActionAConfirmer(
@@ -274,6 +283,9 @@ private fun CarteAcces(
             else OutlinedButton(onClick = { viewModel.rouvrir(acces) }, enabled = libre && peutPublier) {
                 Text(translate("tp.rouvrir"))
             }
+            if (acces.aDesCorriges) CorrigesGardes(acces, libre && peutPublier) {
+                viewModel.montrerCorriges(acces, !acces.correctionsShown)
+            }
             Divider()
             if (acces.files.isEmpty()) TexteDiscret(translate("tp.fiches.aucune"), MaterialTheme.typography.body2)
             else if (acces.protege) {
@@ -284,7 +296,7 @@ private fun CarteAcces(
             }
             acces.files.forEach { fiche ->
                 val lien = if (acces.protege) viewModel.lien(acces, fiche) else null
-                LigneFiche(fiche, numerotee = acces.book, lien, modifiable) {
+                LigneFiche(fiche, numerotee = acces.book, lien, modifiable, { onReutiliser(fiche) }, libre) {
                     onConfirmer(
                         ActionAConfirmer(
                             translate("commun.retirer"),
@@ -307,6 +319,8 @@ private fun LigneFiche(
     numerotee: Boolean,
     lien: String?,
     modifiable: Boolean,
+    onReutiliser: () -> Unit,
+    reutilisable: Boolean,
     onRetirer: () -> Unit
 ) {
     var qr by remember(fiche.id) { mutableStateOf(false) }
@@ -316,8 +330,14 @@ private fun LigneFiche(
                 if (numerotee) "${fiche.number}. ${fiche.title}" else fiche.title,
                 style = MaterialTheme.typography.body2
             )
-            TexteDiscret(translate("tp.fiche.du", dateHeureIsoLisible(fiche.updatedAt)))
+            TexteDiscret(
+                listOfNotNull(
+                    translate("tp.fiche.du", dateHeureIsoLisible(fiche.updatedAt)),
+                    translate("tp.fiche.corrige").takeIf { fiche.correction }
+                ).joinToString(" · ")
+            )
         }
+        TextButton(onClick = onReutiliser, enabled = reutilisable) { Text(translate("tp.reutiliser")) }
         if (lien != null) TextButton(onClick = { qr = !qr }) {
             Text(translate(if (qr) "tp.livre.qr.masquer" else "tp.livre.qr.montrer"))
         }
@@ -327,6 +347,54 @@ private fun LigneFiche(
         SelectionContainer { Text(lien, style = MaterialTheme.typography.body2) }
         BoutonCopierLien(lien)
         CodeQrView(lien, translate("tp.qr.description"), Modifier.size(180.dp))
+    }
+}
+
+/** État des corrigés gardés à part, et le bouton qui les montre une fois la séance finie. */
+@Composable
+private fun CorrigesGardes(acces: AccesPublic, libre: Boolean, onBasculer: () -> Unit) {
+    val montres = acces.correctionsShown
+    TexteDiscret(translate(if (montres) "tp.corriges.etat.montres" else "tp.corriges.etat.caches"))
+    if (montres) OutlinedButton(onClick = onBasculer, enabled = libre) { Text(translate("tp.corriges.cacher")) }
+    else BoutonPrincipal(translate("tp.corriges.montrer"), onClick = onBasculer, enabled = libre)
+}
+
+/** Range aussi la [fiche] dans un autre accès, sans la préparer de nouveau : un corrigé sert à un livre et à un TD. */
+@Composable
+private fun DialogueReutiliser(
+    fiche: FicheDAcces,
+    cibles: List<AccesPublic>,
+    onDismiss: () -> Unit,
+    onValider: (AccesPublic) -> Unit
+) {
+    var choisie by remember(fiche.id) { mutableStateOf(cibles.singleOrNull()) }
+    DialogueAdaptatif(
+        titre = translate("tp.reutiliser.titre"),
+        onDismiss = onDismiss,
+        boutons = {
+            TextButton(onClick = onDismiss) { Text(translate("general.cancel")) }
+            BoutonPrincipal(
+                translate("tp.reutiliser.valider"), onClick = { choisie?.let(onValider) }, enabled = choisie != null
+            )
+        }
+    ) {
+        Text(translate("tp.reutiliser.aide", fiche.title), style = MaterialTheme.typography.body2)
+        if (cibles.isEmpty()) TexteDiscret(translate("tp.reutiliser.aucun"), MaterialTheme.typography.body2)
+        cibles.forEach { acces ->
+            ChoixDAcces(choisie?.id == acces.id, { choisie = acces }, Modifier.fillMaxWidth()) {
+                Column {
+                    Text(acces.title, style = MaterialTheme.typography.body2)
+                    TexteDiscret(
+                        listOfNotNull(
+                            translate(if (acces.book) "tp.reutiliser.livre" else "tp.reutiliser.seance"),
+                            translate("tp.publier.remplace").takeIf {
+                                acces.files.any { f -> f.animalId != null && f.animalId == fiche.animalId }
+                            }
+                        ).joinToString(" ")
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -389,10 +457,14 @@ fun DialogueAccesPublic(
     var titreSaisi by remember { mutableStateOf<String?>(null) }
     val titreFiche = titreSaisi ?: titreProposePourEtudiants(animal, consultations.filter { it.uuid in choisies })
     val livre = if (accesId == null) fin.livre else ecran.acces.any { it.id == accesId && it.book }
-    // Décoché d'office pour une séance : une ration montrée par mégarde donnerait la réponse de l'exercice.
-    // Un livre renvoie au corrigé : coché tant que l'auteur ne dit pas le contraire.
-    var corrigeChoisi by remember { mutableStateOf<Boolean?>(null) }
-    val avecCorrige = corrigeChoisi ?: livre
+    // Séance : la réponse est gardée jusqu'à ce que l'enseignant la montre. Un livre renvoie au corrigé : montré
+    // tout de suite, tant que l'auteur ne dit pas le contraire.
+    var reponseChoisie by remember { mutableStateOf<ReponseMontree?>(null) }
+    val reponse = reponseChoisie?.takeIf { !livre || it != ReponseMontree.APRES }
+        ?: if (livre) ReponseMontree.TOUT_DE_SUITE else ReponseMontree.APRES
+    val aRemplir = rememberFicheARemplir(animal.uuid)
+    // Un troupeau ne se donne pas vide ; et une réponse visible donnerait les valeurs
+    val peutEtreARemplir = !animal.estTroupeau && consultations.isNotEmpty() && reponse != ReponseMontree.TOUT_DE_SUITE
     val publie = ecran.publie
     val fermer = {
         viewModel.oublierResultat()
@@ -412,13 +484,14 @@ fun DialogueAccesPublic(
                     viewModel.publier(
                         DemandeAccesPublic(
                             accesId, titre, consigne, fin, titreFiche, animal.uuid,
-                            ChoixFichePublique(choisies.takeIf { consultations.isNotEmpty() }, avecCorrige)
+                            choisies.takeIf { consultations.isNotEmpty() }, reponse,
+                            aRemplir.enonce.takeIf { peutEtreARemplir }
                         ),
                         exporterAnimal
                     )
                 },
                 enabled = !ecran.enCours && titreFiche.isNotBlank() && (accesId != null || titre.isNotBlank()) &&
-                    (consultations.isEmpty() || choisies.isNotEmpty())
+                    (consultations.isEmpty() || choisies.isNotEmpty()) && (!peutEtreARemplir || aRemplir.pret)
             )
         }
     ) {
@@ -456,12 +529,19 @@ fun DialogueAccesPublic(
             )
         }
         if (consultations.isNotEmpty()) {
-            LigneACocher(avecCorrige, { corrigeChoisi = it }, Modifier.fillMaxWidth()) {
-                Column {
-                    Text(translate("tp.corrige"), style = MaterialTheme.typography.body2)
-                    TexteDiscret(translate("tp.corrige.aide"))
+            Text(translate("tp.corrige"), style = MaterialTheme.typography.subtitle2, fontWeight = FontWeight.Bold)
+            listOf(
+                ReponseMontree.APRES to "tp.corrige.apres",
+                ReponseMontree.JAMAIS to "tp.corrige.jamais",
+                ReponseMontree.TOUT_DE_SUITE to "tp.corrige.toutDeSuite"
+            ).filter { (r, _) -> !livre || r != ReponseMontree.APRES }.forEach { (r, cle) ->
+                ChoixDAcces(reponse == r, { reponseChoisie = r }, Modifier.fillMaxWidth()) {
+                    Text(translate(cle), style = MaterialTheme.typography.body2)
                 }
             }
+            TexteDiscret(translate("tp.corrige.aide"))
+            if (peutEtreARemplir)
+                ChoixFicheARemplir(aRemplir, choisies) { viewModel.proposerEnonce(it, exporterAnimal) }
         }
 
         Text(translate("tp.publier.ou"), style = MaterialTheme.typography.subtitle2, fontWeight = FontWeight.Bold)
@@ -471,7 +551,7 @@ fun DialogueAccesPublic(
             ChampsAcces(livre, titre, { titre = it }, consigne, { consigne = it })
             ChoixFin(fin, ecran.livres) { fin = it ?: DUREE_ACCES_PUBLIC_PAR_DEFAUT }
         }
-        if (livre && corrigeChoisi == null && consultations.isNotEmpty()) TexteDiscret(translate("tp.livre.corrige"))
+        if (livre && reponseChoisie == null && consultations.isNotEmpty()) TexteDiscret(translate("tp.livre.corrige"))
         TexteDiscret(translate("tp.publier.anonyme"))
     }
 }

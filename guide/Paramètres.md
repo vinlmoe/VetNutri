@@ -167,7 +167,7 @@ Les liens vers les conditions d’utilisation et la politique de confidentialit�
 
 ## Examens en ligne (écoles)
 
-**Quand l’utiliser ?** Pour faire rendre et noter un examen sans échanger de fichiers. Il faut un compte : version web, ou application installée associée à un compte (Paramètres \> **Compte et synchronisation**). L’écran **Examens en ligne** s’ouvre par l’icône en forme d’école de la barre de la liste des animaux.
+**Quand l’utiliser ?** Pour faire rendre et noter un examen sans échanger de fichiers. Il faut un compte, sauf aux étudiants d’une épreuve sans compte ([Épreuve sans compte étudiant](Paramètres.md#épreuve-sans-compte-étudiant)) : version web, ou application installée associée à un compte (Paramètres \> **Compte et synchronisation**). L’écran **Examens en ligne** s’ouvre par l’icône en forme d’école de la barre de la liste des animaux.
 
 **Enseignant** (vétérinaire ou responsable d’une école), onglet **Enseignant** :
 
@@ -177,6 +177,108 @@ Les liens vers les conditions d’utilisation et la politique de confidentialit�
 4.  À l’étape **Notes**, **Notes en ligne** \> **Publier les notes** : chaque étudiant voit sa note et le détail par critère, et seulement la sienne. La publication attend la clôture de l’examen ; avant, **Enregistrer les notes** les envoie sans les montrer. Une note calculée avant une nouvelle remise de l’étudiant est signalée comme portant sur une remise précédente : rechargez les copies et recalculez. **Envoyer les notes à jour** après une correction, **Dépublier** pour les masquer.
 
 **Étudiant**, onglet **Étudiant** : saisissez la clé de l’école et **Rejoindre** (ou donnez-la à la création du compte), puis votre numéro d’étudiant. L’école ne voit que les copies rendues, jamais le reste de votre espace. Traitez le cas dans votre espace, ouvrez la fiche de l’animal, menu **Rendre ma copie** : choisissez l’examen et la consultation, puis **Rendre**. La copie (l’animal, cette consultation et ses rations) est figée au moment de la remise. Une nouvelle remise avant la clôture remplace la précédente ; après la clôture, la remise est refusée. La note apparaît dans **Mes examens** quand l’enseignant la publie.
+
+### Épreuve sans compte étudiant
+
+Les étudiants n’ont besoin ni de compte ni d’adresse électronique : leur **identifiant étudiant** et le **code de l’épreuve** suffisent. Deux façons de faire :
+
+- **tous ensemble, en salle surveillée**, jusqu’à la clôture de l’examen. L’identifiant n’est pas secret : c’est le surveillant qui voit qui compose ;
+- **chacun quand il veut**, pour un temps limité : par exemple une heure, à prendre dans le mois. Chaque étudiant a alors son **code personnel**, à la place du code de l’épreuve.
+
+**Avant l’épreuve**, onglet **Enseignant** :
+
+1.  Créez l’examen et publiez-le (**Publié**), avec ses heures d’ouverture et de clôture.
+2.  **Épreuve sans compte** \> **Choisir le cas** : choisissez une fiche de l’espace ouvert, puis les consultations à montrer. Les étudiants en reçoivent une copie anonymisée, avec la ration actuelle de la première consultation, mais sans vos rations proposées, votre compte rendu ni votre ordonnance. Relisez les textes : l’application n’y retire que les noms qu’elle connaît.
+3.  **Fiche à remplir** (facultatif), dans la même fenêtre : **Donner la fiche sans ses valeurs**. Voir ci-dessous.
+4.  **Plusieurs cas** (facultatif) : **Ajouter un cas**, puis **Cas par étudiant**. Chaque étudiant en traite un seul, plusieurs, ou tous. S’il ne les a pas tous, les siens sont tirés au sort à son entrée ; tous sont donnés aussi souvent. Voir ci-dessous.
+5.  **Nombre de rations à proposer** : de 0 à 10, une par défaut. L’étudiant le lit en haut de sa copie. Un plan évolutif compte pour une ration.
+6.  **Questions** (facultatif) : **Ajouter une question**. Voir ci-dessous.
+7.  **Départ des étudiants** : **Tous ensemble, jusqu’à la clôture**, ou **Chacun quand il veut**, avec le temps pour composer. Voir ci-dessous.
+8.  Collez la liste des étudiants depuis votre tableur (identifiant, puis nom), et **Ajouter**.
+
+**Un animal sans valeurs.** L’étudiant reçoit une fiche vide : seules restent l’espèce et la date des consultations. Il saisit l’identité, le poids, la note d’état corporel et la ration actuelle comme pour un vrai cas, d’après un énoncé. L’application prépare cet énoncé avec ce que dit votre fiche, sans le poids idéal, le référentiel ni les coefficients. Relisez-le, et adaptez-le : vous pouvez y raconter le cas autrement, ou en retirer une donnée. L’étudiant le lit à côté de sa fiche, sous la consigne. Un troupeau ne se donne pas sans ses valeurs.
+
+![La fiche donnée sans ses valeurs, et l’énoncé à relire.](images/60_fiche_a_remplir.png)
+
+*La fiche donnée sans ses valeurs, et l’énoncé à relire.*
+
+![Ce que reçoit l’étudiant : la fiche à remplir, et l’énoncé à côté.](images/61_epreuve_fiche_vide.png)
+
+*Ce que reçoit l’étudiant : la fiche à remplir, et l’énoncé à côté.*
+
+**Plusieurs cas par étudiant.** Il entre une seule fois et passe librement d’un cas à l’autre, par les boutons **Cas 1**, **Cas 2** sous le bandeau. Chaque cas a sa fiche, ses réponses et sa validation ; tous se rendent ensemble. Le nombre de rations et les questions posées sur **Tous les cas** sont demandés pour chacun : comptez-en le temps. Avant la remise, l’application dit ce qui manque, cas par cas.
+
+![Deux cas dans la même épreuve.](images/64_epreuve_plusieurs_cas.png)
+
+*Deux cas dans la même épreuve.*
+
+**Chacun quand il veut.** Les heures d’ouverture et de clôture de l’examen donnent la période : du 1 au 31 mars, par exemple. Le temps de chaque étudiant court dès qu’il commence, et ne s’arrête pas s’il ferme la page. Sa copie part d’elle-même à la fin.
+
+- **Donnez à chacun son code** : **Codes personnels**, puis **Copier la liste**, à coller dans un tableur (identifiant, nom, code et lien). Envoyez à chacun le sien, et à lui seul : qui a le code peut commencer à sa place.
+- Avant de commencer, l’étudiant lit le temps qu’il aura. Son temps ne part que lorsqu’il clique sur **Commencer**.
+- **Après une panne**, il revient seul, avec le même code, et retrouve sa copie enregistrée. Son temps a continué : **Donner du temps** lui en rend, et rouvre sa copie si elle est déjà partie. Le même bouton donne un **tiers temps** avant qu’il commence.
+- **La clôture vaut pour tous** : qui commence une demi-heure avant n’a qu’une demi-heure.
+- Personne ne surveille, et les premiers peuvent parler aux suivants : donnez plusieurs cas, tirés au sort. Les notes et le corrigé ne se lisent qu’après la clôture.
+
+![Chacun à son heure : la durée, les codes personnels et la fin de chaque étudiant.](images/65_epreuve_depart_individuel.png)
+
+*Chacun à son heure : la durée, les codes personnels et la fin de chaque étudiant.*
+
+**Les questions** sont des réponses courtes ou des QCM, à une ou plusieurs bonnes réponses. Chacune vaut les points que vous fixez, et porte sur tous les cas ou sur un seul. Vous choisissez son moment :
+
+- **Pendant le cas** : l’étudiant y répond en traitant le cas ;
+- **Après la validation du cas** : il ne la découvre qu’une fois le cas validé. Le cas reste alors lisible, mais ne change plus : la question peut en donner la solution.
+
+Les cas, les questions, le nombre de rations et le départ ne changent plus dès qu’un étudiant est entré : essayez-les avant.
+
+![Saisie d’un QCM.](images/55_epreuve_questions.png)
+
+*Saisie d’un QCM.*
+
+**Pendant l’épreuve**, cliquez sur **Projeter le code** : le code, le QR code et le temps restant s’affichent en grand, sans le nom des étudiants ni vos questions. Ne projetez pas l’écran de gestion, qui les montre.
+
+![L’écran à projeter dans la salle.](images/63_epreuve_projetee.png)
+
+*L’écran à projeter dans la salle.*
+
+La liste des étudiants montre qui compose, qui ne donne plus de nouvelles et qui a rendu sa copie, avec l’heure de l’engagement et celle de la remise. Si vous laissez revenir un étudiant qui avait rendu, l’heure de sa première remise reste affichée. Une copie ramassée est signalée comme non rendue, avec l’heure de son dernier enregistrement.
+
+![Le code à afficher, et l’état de chaque étudiant.](images/53_epreuve_enseignant.png)
+
+*Le code à afficher, et l’état de chaque étudiant.*
+
+**L’étudiant** clique sur **Passer un examen** à la page de connexion du site, et tape le code et son identifiant. L’application affiche le nom que vous avez donné : il le confirme, et s’engage à ne pas tricher, en cochant une seule case. Si ce n’est pas lui, **Ce n’est pas moi** le ramène à la saisie, code déjà rempli, et rien n’est réservé : il vérifie son identifiant et le retape. Si son nom est seulement mal écrit, **Corriger mon nom** lui permet de le réécrire. Sa copie porte le nom corrigé, et votre liste d’étudiants montre les deux noms : vérifiez qu’il s’agit bien d’une faute, et non de quelqu’un d’autre.
+
+![Le nom à confirmer, avec l’engagement de ne pas tricher.](images/62_epreuve_nom.png)
+
+*Le nom à confirmer, avec l’engagement de ne pas tricher.*
+
+Il ne voit ensuite que son cas, la consigne et le temps restant. La consigne et l’énoncé restent affichés à droite de la fiche ; sur un petit écran, ils sont au-dessus. **Masquer l’énoncé** laisse toute la place à la fiche. Les questions sont dans le menu de gauche, sous **Ordonnance**, avec le nombre de réponses déjà données. Sa copie s’enregistre toute seule ; **Rendre ma copie** termine l’épreuve. À la fin du temps, elle part d’elle-même.
+
+Quand des questions suivent le cas, le bouton est d’abord **Valider le cas**. Avant de valider le cas ou de rendre la copie, l’application demande de confirmer, et dit ce qui manque : rations proposées en moins ou en trop, aucune référence générale choisie, questions sans réponse ; et, dans une fiche à remplir, poids non saisi ou ration actuelle vide. Il peut confirmer quand même. Pour que le nombre de rations compte dans la note, ajoutez un critère **Nombre de rations** au barème ; lui compte chaque étape d’un plan évolutif.
+
+![La copie de l’étudiant.](images/54_epreuve_etudiant.png)
+
+*La copie de l’étudiant.*
+
+![Après la validation : les questions, et le cas en lecture seule.](images/56_epreuve_apres_le_cas.png)
+
+*Après la validation : les questions, et le cas en lecture seule.*
+
+- **Un poste tombe en panne**, ou un étudiant a rendu trop tôt : **Autoriser une nouvelle connexion**. Il reprend sa dernière copie enregistrée sur n’importe quel poste. Sans cet accord, un identifiant déjà connecté est refusé.
+- **Un étudiant est parti sans rendre** : après la clôture, **Ramasser** prend sa dernière copie enregistrée.
+- **Tiers temps** : quand tous composent ensemble, créez un second examen, avec sa propre clôture et sa propre liste.
+- **Un long texte** s’enregistre quand l’étudiant quitte l’éditeur : dites-leur d’en sortir avant la fin.
+
+**Noter.** Les copies arrivent avec les autres : **Ouvrir la notation**. Leurs questions s’ajoutent au barème. À l’étape **Notes**, ouvrez une copie : les QCM sont déjà corrigés, et chaque réponse courte s’affiche avec la réponse attendue, pour que vous lui donniez ses points. D’ici là, elle compte zéro et la copie signale ce qui reste à noter. Vous pouvez aussi changer les points d’un QCM. Avec plusieurs cas, chacun devient un exercice (par exemple `EX1-1` et `EX1-2`) avec son propre barème ; l’étudiant qui en traite plusieurs a une note par cas, et lit leur total quand tous sont notés.
+
+**Relire sa copie corrigée.** Une fois les notes publiées, l’étudiant clique sur **Passer un examen**, puis **Relire ma copie corrigée**, et tape son **code de relecture**. Il retrouve sa copie en lecture seule ; l’onglet **Correction** du menu donne sa note, le détail par critère, ses réponses et les réponses attendues. Ce code personnel s’affiche quand il rend sa copie ; s’il a commencé à son heure, c’est le code qui lui a ouvert l’épreuve. S’il l’a perdu, ou si vous avez ramassé sa copie, redonnez-le-lui : **Codes de relecture**, sous la liste des étudiants. Tant que les notes ne sont pas publiées, le code ne montre rien ; **Dépublier** referme l’accès. Le corrigé devient visible : changez vos questions d’une année à l’autre.
+
+![La copie et sa correction.](images/57_epreuve_relecture.png)
+
+*La copie et sa correction.*
+
+### Cas à lire, sans note
 
 Pour seulement faire lire un cas en TP ou en TD, sans note, aucun compte n’est nécessaire : [Fiches pour un TP ou un TD, sans compte](Fiches-pour-un-TP-ou-un-TD.md).
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.CenteredMessage
 import fr.vetbrain.vetnutri_mp.Components.IconWithTooltip
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Components.RationGroupItem
 import fr.vetbrain.vetnutri_mp.Components.RationItem
 import fr.vetbrain.vetnutri_mp.Data.ConsultationEv
@@ -49,7 +50,7 @@ import fr.vetbrain.vetnutri_mp.ViewModel.AnimalDetailViewModel
 
 /**
  * Rations de la consultation, chacune suivie des étapes de son plan évolutif, et les groupes à analyser ensemble.
- * [compact] : boutons au doigt, et une liste entière puisque la page défile déjà.
+ * [compact] : une liste entière, puisque la page défile déjà, et des boutons au doigt, comme sur tout écran tactile.
  */
 @Composable
 internal fun CarteRations(
@@ -61,12 +62,13 @@ internal fun CarteRations(
     modifier: Modifier = Modifier
 ) {
     val consultation = etat.consultation ?: return
+    val tactile = compact || LocalEcranTactile.current
     val rations = remember(consultation) { rationsEtEtapes(consultation) }
     val groupes: @Composable () -> Unit = { GroupesDeRations(consultation, viewModel) }
     val ligne: @Composable (Ration) -> Unit = {
         LigneRation(
             it, consultation, choisie = it.uuid == etat.ration?.uuid, etat.lectureSeule, navigation, viewModel,
-            showSnackbar, tactile = compact
+            showSnackbar, tactile = tactile
         )
     }
     Card(modifier, elevation = AppSizes.elevationMedium, backgroundColor = MaterialTheme.colors.surface) {
@@ -76,7 +78,7 @@ internal fun CarteRations(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else AppSizes.paddingXSmall),
+                horizontalArrangement = Arrangement.spacedBy(if (tactile) 0.dp else AppSizes.paddingXSmall),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -86,11 +88,11 @@ internal fun CarteRations(
                     color = VetNutriColors.Primary
                 )
                 if (!etat.examen && !etat.lectureSeule) {
-                    BoutonDeListe(Icons.Filled.ContentCopy, "copieRation.reprendre", compact) {
+                    BoutonDeListe(Icons.Filled.ContentCopy, "copieRation.reprendre", tactile) {
                         navigation.fenetre = FenetreRations.CopieDeRation
                     }
                 }
-                if (!etat.lectureSeule) BoutonDeListe(Icons.Filled.Add, AnalNut.ADD_RATION, compact) {
+                if (!etat.lectureSeule) BoutonDeListe(Icons.Filled.Add, AnalNut.ADD_RATION, tactile) {
                     navigation.fenetre = FenetreRations.Edition(null)
                 }
             }

@@ -71,6 +71,7 @@ import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
 import fr.vetbrain.vetnutri_mp.Utils.dateHeureIsoLisible
 import fr.vetbrain.vetnutri_mp.ViewModel.EcranExamens
 import fr.vetbrain.vetnutri_mp.ViewModel.ExamensEnLigneViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.rememberViewModel
 import kotlin.time.Clock
 
 /** Validité (jours) et nombre d'inscriptions d'une clé d'étudiants. */
@@ -426,7 +427,12 @@ private fun ExamenVuEnseignant(
             translate("examens.bilan", examen.submissions.toString(), examen.results.toString()) + " · " +
                 translate(if (examen.gradesPublished) "examens.notesVisibles" else "examens.notesMasquees")
         )
-        ActionsDeLExamen(viewModel, ecran, examen, onModifier, onOuvrirNotation)
+        var epreuve by remember { mutableStateOf(false) }
+        ActionsDeLExamen(viewModel, ecran, examen, onModifier, onOuvrirNotation, epreuve) { epreuve = !epreuve }
+        if (epreuve) {
+            val session = remember(examen.id) { viewModel.session(examen) }
+            if (session != null) PanneauSession(rememberViewModel(session) { session }, examen)
+        }
         if (ecran.examenOuvert == examen.id) {
             if (ecran.copies.isEmpty()) TextePetit(translate("examens.aucuneCopie"), couleurDiscrete())
             ecran.copies.forEach { c ->
@@ -434,6 +440,7 @@ private fun ExamenVuEnseignant(
                     listOfNotNull(
                         c.displayName ?: "—",
                         c.studentNumber ?: "—",
+                        c.caseNumber?.let { translate("epreuve.cas.numero", it.toString()) },
                         c.animalName,
                         translate("examens.remiseN", c.attempt.toString(), dateHeureIsoLisible(c.submittedAt)),
                         c.result?.let { noteSur(it.score, it.maxScore) }
@@ -451,7 +458,9 @@ private fun ActionsDeLExamen(
     ecran: EcranExamens,
     examen: ExamenEnLigne,
     onModifier: () -> Unit,
-    onOuvrirNotation: (String, String) -> Unit
+    onOuvrirNotation: (String, String) -> Unit,
+    epreuveOuverte: Boolean,
+    onEpreuve: () -> Unit
 ) {
     var confirmerSuppression by remember { mutableStateOf(false) }
     FlowRow(mainAxisSpacing = 4.dp, crossAxisSpacing = 2.dp) {
@@ -468,6 +477,8 @@ private fun ActionsDeLExamen(
         if (examen.submissions > 0) {
             ActionExamen("examens.archive", !ecran.chargement) { viewModel.telechargerCopies(examen) }
         }
+        if (viewModel.epreuvesPossibles)
+            ActionExamen(if (epreuveOuverte) "epreuve.session.masquer" else "epreuve.session", onClick = onEpreuve)
         ActionExamen("examens.ouvrirNotation") { onOuvrirNotation(examen.examCode, examen.exerciseCode) }
         // Publication après la clôture seulement (refusée par le serveur avant)
         if (examen.gradesPublished) {

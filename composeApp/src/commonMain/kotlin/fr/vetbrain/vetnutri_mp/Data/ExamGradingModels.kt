@@ -131,7 +131,9 @@ data class ExamGradeDetail(
     val referencePoints: Int = 0,
     val adviceOk: Boolean = false,
     val advicePoints: Int = 0,
-    val customCriteriaResults: List<FlexibleCriterionResult> = emptyList()
+    val customCriteriaResults: List<FlexibleCriterionResult> = emptyList(),
+    /** Questions d'une épreuve sans compte. */
+    val questionResults: List<QuestionResult> = emptyList()
 )
 
 /** Résultat d'une [NutrientRule], dans l'ordre du barème. */

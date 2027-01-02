@@ -21,11 +21,14 @@ import fr.vetbrain.vetnutri_mp.Cas.contenuADeplacer
 import fr.vetbrain.vetnutri_mp.Cas.duplicatasDesCas
 import fr.vetbrain.vetnutri_mp.Components.LigneRadio
 import fr.vetbrain.vetnutri_mp.Components.LocalSynchronisation
+import fr.vetbrain.vetnutri_mp.Data.ficheDeTdCopiee
 import fr.vetbrain.vetnutri_mp.Data.fichesDeLectureRestees
 import fr.vetbrain.vetnutri_mp.LocalActionsCompteEnLigne
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Sync.EspaceApi
+import fr.vetbrain.vetnutri_mp.View.ActionsMesTd
 import fr.vetbrain.vetnutri_mp.View.CasView
+import fr.vetbrain.vetnutri_mp.View.CopieDeTd
 import fr.vetbrain.vetnutri_mp.View.LocalDeplacerDuplicata
 import fr.vetbrain.vetnutri_mp.ViewModel.EcranCas
 import kotlinx.coroutines.launch
@@ -144,6 +147,26 @@ internal fun EcranCasEnvoyes(nav: AppNavController, models: AppNavModels) {
     }
     ArriveePourUnCas(models, ecran, lecteur, onOuvrir = ::ouvrirCas)
 
+    // Fiche d'un TD : même import qu'un duplicata de cas. Elle retrouve le corrigé par l'identifiant de la fiche
+    val td = models.mesTdViewModel
+    val mesTd = ActionsMesTd(
+        td,
+        copies = remember(animaux) {
+            animaux.mapNotNull { a -> ficheDeTdCopiee(a.uuid)?.let { CopieDeTd(it, a.uuid, a.nom) } }
+        },
+        espace = espaceCourant?.name,
+        onCopier = { lue ->
+            notation.importerCasRecu(lue.id, lue.content, titre = lue.title, lecteur = lecteur) { animalId, erreur ->
+                td.copieFinie(erreur)
+                if (erreur == null) {
+                    models.animalListViewModel.loadAnimals()
+                    animalId?.let(::ouvrirDuplicata)
+                }
+            }
+        },
+        onOuvrir = ::ouvrirDuplicata
+    )
+
     val deplacer = { cas: CasEnvoye, animalId: String -> aDeplacer = cas to animalId }.takeIf { deplacable }
     val duplicatas = remember(animaux) { duplicatasDesCas(animaux.map { it.uuid }) }
     CompositionLocalProvider(LocalDeplacerDuplicata provides deplacer) {
@@ -152,6 +175,7 @@ internal fun EcranCasEnvoyes(nav: AppNavController, models: AppNavModels) {
             duplicatas = duplicatas,
             onOuvrirDuplicata = ::ouvrirDuplicata,
             accesPublicsViewModel = models.accesPublicsViewModel,
+            mesTd = mesTd,
             onNavigateBack = { nav.navigate(Screen.List) },
             onSettings = nav::ouvrirParametres,
             onOuvrir = ::ouvrirCas,

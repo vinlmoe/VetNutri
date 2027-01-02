@@ -61,6 +61,9 @@ internal fun copierDansPressePapiers(texte: String): Unit = js(
 /** Vrai si le navigateur tourne sous Windows. */
 internal fun estSousWindows(): Boolean = js("(navigator.userAgent || '').indexOf('Windows') >= 0")
 
+/** Téléphone ou tablette : le pointeur principal est le doigt, pas une souris. */
+internal fun pointeurEstLeDoigt(): Boolean = js("!!window.matchMedia && window.matchMedia('(pointer: coarse)').matches")
+
 /** Retire le message d'attente de `index.html` une fois l'interface affichée. */
 fun masquerAttente(): Unit = js("{ const e = document.getElementById('attente'); if (e) { e.remove(); } }")
 

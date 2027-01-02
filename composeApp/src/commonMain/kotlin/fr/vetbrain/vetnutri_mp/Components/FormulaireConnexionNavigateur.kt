@@ -50,6 +50,8 @@ data class EtatFormulaireConnexion(
     /** Accès d'un étudiant sans compte (TP, TD) : même page, rechargée. */
     val libelleAccesPublic: String = "",
     val adresseAccesPublic: String = "",
+    val libelleExamen: String = "",
+    val adresseExamen: String = "",
     /** Nom et titres de l'auteur, au bas de la page. */
     val auteur: String = "",
     /** L'application est gratuite : dit sous le nom. */

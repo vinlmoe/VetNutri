@@ -66,7 +66,8 @@ import fr.vetbrain.vetnutri_mp.ViewModel.EcranCas
 
 /** Au-delà de ce nombre de cas, une liste a un champ de recherche. */
 private const val CAS_SANS_RECHERCHE = 5
-private const val ONGLET_ACCES_PUBLICS = 4
+internal const val ONGLET_MES_TD = 4
+private const val ONGLET_ACCES_PUBLICS = 5
 
 /**
  * Cas envoyés pour avis ou correction : cas reçus (ouverts par un lien, ou déposés dans une boîte
@@ -85,7 +86,9 @@ fun CasView(
     duplicatas: Map<String, String> = emptyMap(),
     onOuvrirDuplicata: (animalId: String) -> Unit = {},
     /** Accès publics (TP, TD) : onglet montré à un compte qui peut en ouvrir. */
-    accesPublicsViewModel: AccesPublicsViewModel? = null
+    accesPublicsViewModel: AccesPublicsViewModel? = null,
+    /** Travaux dirigés copiés dans l'espace ouvert ; null : onglet absent. */
+    mesTd: ActionsMesTd? = null
 ) {
     val ecran by viewModel.ecran.collectAsState()
     LaunchedEffect(viewModel) { viewModel.charger() }
@@ -105,7 +108,8 @@ fun CasView(
                 ecran.message?.let { Text(it, color = VetNutriColors.Primary) }
                 if (!ecran.disponible) Text(translate("cas.sansCompte"))
                 else ListesDeCas(
-                    ecran, viewModel, onOuvrir, onDupliquer, duplicatas, onOuvrirDuplicata, accesPublicsViewModel
+                    ecran, viewModel, onOuvrir, onDupliquer, duplicatas, onOuvrirDuplicata, accesPublicsViewModel,
+                    mesTd
                 )
             }
         }
@@ -120,7 +124,8 @@ private fun ListesDeCas(
     onDupliquer: (CasEnvoye) -> Unit,
     duplicatas: Map<String, String>,
     onOuvrirDuplicata: (String) -> Unit,
-    accesPublicsViewModel: AccesPublicsViewModel?
+    accesPublicsViewModel: AccesPublicsViewModel?,
+    mesTd: ActionsMesTd?
 ) {
     val accesVisibles = accesPublicsViewModel?.ecran?.collectAsState()?.value?.visible == true
     // Onglet des accès publics disparu (autre compte) : retour au premier
@@ -131,6 +136,7 @@ private fun ListesDeCas(
         translate("cas.onglet.suivi") to ecran.envoyes.nouveautes(),
         translate("cas.onglet.boites") to 0,
         translate("cas.onglet.annuaire") to 0,
+        translate("td.onglet") to 0,
         (translate("tp.onglet") to 0).takeIf { accesVisibles }
     )
     AdaptiveTabRow(selectedTabIndex = onglet, tabCount = onglets.size, minTabWidth = 150.dp) {
@@ -153,6 +159,7 @@ private fun ListesDeCas(
         1 -> SuiviDesEnvois(ecran, viewModel, onOuvrir) { aSupprimer = it }
         2 -> BoitesDeDepot(ecran, viewModel)
         3 -> OngletAnnuaire(ecran, viewModel)
+        ONGLET_MES_TD -> mesTd?.let { OngletMesTd(it) }
         else -> accesPublicsViewModel?.let { OngletAccesPublics(it) }
     }
 

@@ -17,12 +17,14 @@ import fr.vetbrain.vetnutri_mp.Data.ParametresTypeTroupeau
 import fr.vetbrain.vetnutri_mp.Data.ReferenceEv
 import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
 import fr.vetbrain.vetnutri_mp.Data.avecParametresType
+import fr.vetbrain.vetnutri_mp.Data.manques
 import fr.vetbrain.vetnutri_mp.Enumer.EquationKind
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationManager
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** État d'un troupeau à une consultation : saisie des variables, puis besoin affiché et ce qu'il ne compte pas. */
 @OptIn(ExperimentalTestApi::class)
@@ -78,6 +80,27 @@ class EtatTroupeauTest {
         champ("60").performTextClearance()
         waitForIdle()
         assertEquals(60.0, parametres().poids)
+    }
+
+    /** Téléphone : le nom du groupe a toute la largeur ; le poids, vide au départ, se tape et s'efface. */
+    @Test
+    fun groupe_surTelephone_nomSurSaLigneEtPoidsVide() = runDesktopComposeUiTest(360, 900) {
+        var types by mutableStateOf<List<TypeAnimalTroupeau>>(typesTroupeauParDefaut())
+        setContent { EditeurTypesTroupeau(types, { types = it }, manques = { it.manques() }) }
+        fun champ(cle: String) = onNode(hasSetTextAction() and hasText(translate(cle)))
+        assertTrue(champ("troupeau.nomGroupe").fetchSemanticsNode().size.width > 300)
+        onNodeWithText(translate("troupeau.poidsARenseigner")).assertExists()
+        onNodeWithText(translate("troupeau.especeARenseigner")).assertExists()
+        champ("troupeau.poidsMoyen").performTextInput("0")
+        waitForIdle()
+        champ("troupeau.poidsMoyen").performTextInput(".5")
+        waitForIdle()
+        assertEquals(0.5, types.single().poids)
+        onNodeWithText(translate("troupeau.poidsARenseigner")).assertDoesNotExist()
+        champ("troupeau.poidsMoyen").performTextClearance()
+        waitForIdle()
+        assertEquals(0.0, types.single().poids)
+        onNodeWithText(translate("troupeau.poidsARenseigner")).assertExists()
     }
 
     /** Le détail d'une consultation donne le même besoin que l'analyse : énergie de la maladie comprise. */

@@ -16,6 +16,7 @@ import fr.vetbrain.vetnutri_mp.Components.TopBar
 import fr.vetbrain.vetnutri_mp.Components.TopBarSimple
 import fr.vetbrain.vetnutri_mp.Data.ExamSession
 import fr.vetbrain.vetnutri_mp.Data.RoleExploration
+import fr.vetbrain.vetnutri_mp.Data.ficheDeTdCopiee
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Localization.translateEnum
 import fr.vetbrain.vetnutri_mp.View.AdministrationSiteView
@@ -25,6 +26,7 @@ import fr.vetbrain.vetnutri_mp.View.BulkAddBiblioToFoodsView
 import fr.vetbrain.vetnutri_mp.View.BulkReferenceEditorView
 import fr.vetbrain.vetnutri_mp.View.CalculationTabsView
 import fr.vetbrain.vetnutri_mp.View.ConseilEditView
+import fr.vetbrain.vetnutri_mp.View.CopieDeTdView
 import fr.vetbrain.vetnutri_mp.View.CreateAnimalView
 import fr.vetbrain.vetnutri_mp.View.CrossConsultationAnalysisView
 import fr.vetbrain.vetnutri_mp.View.CrossConsultationGradingView
@@ -43,6 +45,7 @@ import fr.vetbrain.vetnutri_mp.View.SettingsComponents.OngletParametres
 import fr.vetbrain.vetnutri_mp.View.SettingsView
 import fr.vetbrain.vetnutri_mp.View.SpeciesPreferencesView
 import fr.vetbrain.vetnutri_mp.ViewModel.AdministrationSiteViewModel
+import fr.vetbrain.vetnutri_mp.ViewModel.CasDeLaBase
 import fr.vetbrain.vetnutri_mp.ViewModel.ExamensEnLigneViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.rememberViewModel
 
@@ -75,7 +78,7 @@ internal fun AppNavHost(
             )
         }
 
-        Screen.Detail -> AnimalDetailView(
+        Screen.Detail -> FicheDeLAnimal(models, enExamen) { consultationOuverte -> AnimalDetailView(
             viewModel = models.animalDetailViewModel,
             settingsViewModel = models.settingsViewModel,
             onNavigateBack = {
@@ -93,8 +96,9 @@ internal fun AppNavHost(
             isExamMode = enExamen,
             previsionPoidsViewModel = models.previsionPoidsViewModel,
             casViewModel = models.casViewModel,
-            accesPublicsViewModel = models.accesPublicsViewModel
-        )
+            accesPublicsViewModel = models.accesPublicsViewModel,
+            consultationOuverte = consultationOuverte
+        ) }
 
         Screen.FoodList -> FoodListView(
             viewModel = models.foodListViewModel,
@@ -211,7 +215,14 @@ internal fun AppNavHost(
 
         Screen.ExamensEnLigne -> {
             val synchronisation = LocalSynchronisation.current
-            val examens = rememberViewModel(synchronisation) { ExamensEnLigneViewModel({ synchronisation?.examens() }) }
+            val examens = rememberViewModel(synchronisation) {
+                val fiches = models.settingsViewModel
+                ExamensEnLigneViewModel(
+                    { synchronisation?.examens() },
+                    cas = CasDeLaBase(fiches::animaux, fiches::reloadAnimal, fiches::exportAnimalJson),
+                    site = models.accesPublicsViewModel.site
+                )
+            }
             val ouvrirNotation: (String, String) -> Unit = { examCode, exerciseCode ->
                 models.examGradingViewModel.choisirExamen(examCode, exerciseCode)
                 models.examGradingViewModel.choisirEtape(0)
@@ -295,4 +306,18 @@ private fun EcranParametres(nav: AppNavController, models: AppNavModels, enExame
             LaunchedEffect(Unit) { nav.ongletParametres = OngletParametres.INTERFACE }
         }
     }
+}
+
+/** La [fiche] ouverte ; copie d'un TD, elle se compare au corrigé de l'enseignant (jamais pendant un examen). */
+@Composable
+private fun FicheDeLAnimal(
+    models: AppNavModels,
+    enExamen: Boolean,
+    fiche: @Composable (consultationOuverte: Boolean) -> Unit
+) {
+    val synchronisation = LocalSynchronisation.current
+    val animal by models.animalDetailViewModel.animal.collectAsState()
+    val td = ficheDeTdCopiee(animal?.uuid)
+    if (td == null || enExamen || synchronisation == null) fiche(false)
+    else CopieDeTdView(td, models.animalDetailViewModel, { synchronisation.accesPublics() }, fiche)
 }

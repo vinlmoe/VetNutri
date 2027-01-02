@@ -86,15 +86,18 @@ data class CopieRemisePreparee(val json: String? = null, val animalId: String? =
  * étudiant et vérifié à l'inscription : le numéro d'étudiant, que l'étudiant déclare librement
  * (deux étudiants peuvent déclarer le même), n'est qu'un complément affiché devant lui
  * (« numéro (courriel) »). Sans courriel : le nom, sinon l'identifiant de la remise (jamais le
- * numéro seul).
+ * numéro seul). Copie rendue sans compte : l'identifiant vient de la liste de l'enseignant, unique
+ * dans l'examen ; le nom le complète.
  */
 fun identifiantEtudiant(copie: CopieRemise): String {
     val courriel = copie.email.ouNullSiVide()
     val numero = copie.studentNumber.ouNullSiVide()
+    val nom = copie.displayName.ouNullSiVide()
     return when {
+        copie.withoutAccount && numero != null -> if (nom == null) numero else "$numero ($nom)"
         courriel != null && numero != null -> "$numero ($courriel)"
         courriel != null -> courriel
-        else -> copie.displayName.ouNullSiVide() ?: copie.id
+        else -> nom ?: copie.id
     }
 }
 
@@ -212,6 +215,9 @@ fun fichesCiteesParCopie(texte: String?): Pair<Set<String>, Set<String>> {
     return envelope?.foods.orEmpty().map { it.uuid }.toSet() to envelope?.references.orEmpty().map { it.uuid }.toSet()
 }
 
+/** Longueur d'un libellé acceptée par le serveur. */
+private const val LIBELLE_PUBLIE_MAX = 200
+
 /**
  * Notes à publier : une par note calculée dont l'animal vient d'une copie remise en ligne
  * ([remiseDeLAnimal]), avec la remise réellement notée ([tentativeDeLAnimal] : le serveur garde
@@ -232,6 +238,8 @@ fun notesAPublier(
         val detail = criteres.map { c ->
             val ok = critereValide(c, g.detail)
             DetailNotePubliee(libelle(c), if (ok) c.points else 0.0, c.points, ok)
+        } + g.detail.questionResults.map { q ->
+            DetailNotePubliee(q.text.take(LIBELLE_PUBLIE_MAX), q.points, q.maxPoints, q.points >= q.maxPoints)
         }
         NoteAEnvoyer(remise, tentative, score = g.finalScore, maxScore = noteMax, detail = detail)
     }.sortedByDescending { it.attempt }.distinctBy { it.submissionId }

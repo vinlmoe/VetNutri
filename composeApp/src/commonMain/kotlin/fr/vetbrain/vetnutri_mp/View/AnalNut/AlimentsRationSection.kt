@@ -38,6 +38,7 @@ import fr.vetbrain.vetnutri_mp.Components.ActionMenu
 import fr.vetbrain.vetnutri_mp.Components.AlimentItem
 import fr.vetbrain.vetnutri_mp.Components.CenteredMessage
 import fr.vetbrain.vetnutri_mp.Components.IconWithTooltip
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Components.MenuActions
 import fr.vetbrain.vetnutri_mp.Components.genererTexteRationPressePapier
 import fr.vetbrain.vetnutri_mp.Data.AlimentRation
@@ -79,6 +80,7 @@ internal fun SectionAlimentsRation(
     isReadOnly: Boolean = false,
     annoncerAjustement: Boolean = false
 ) {
+    val tactile = isCompact || LocalEcranTactile.current
     var editingAlimentId by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
     val copierTexte = rememberCopierTexte()
@@ -174,7 +176,7 @@ internal fun SectionAlimentsRation(
             feedColor = VetNutriColors.getFeedColor(index),
             referenceEv = besoins.reference,
             isReadOnly = isReadOnly,
-            tactile = isCompact,
+            tactile = tactile,
             isEditing = editingAlimentId == aliment.uuid,
             onStartEditing = {
                 saisie.valider()
@@ -207,7 +209,7 @@ internal fun SectionAlimentsRation(
     ) {
         val espacement = Arrangement.spacedBy(AppSizes.paddingSmall)
         Column(Modifier.fillMaxWidth().padding(AppSizes.paddingMedium), verticalArrangement = espacement) {
-            EnTeteSection(actions, tactile = isCompact)
+            EnTeteSection(actions, tactile = tactile)
             if (isReadOnly) Text(
                 text = translate(RationKeys.GROUP_READ_ONLY_HINT),
                 style = MaterialTheme.typography.caption,

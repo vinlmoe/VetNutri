@@ -47,10 +47,10 @@ internal val EcartCible.couleur: Color
 /** Couleur d'un constituant dans les graphiques. */
 internal val NutrientMain.couleur: Color get() = Color(color.removePrefix("#").toLong(16) or 0xFF000000L)
 
-/** Couleur d'un apport : celle du seuil franchi, ou un gris quand l'alerte passe au second plan ([attenuee]). */
+/** Plus pâle quand l'énergie explique l'alerte ([attenuee]) : la couleur dit toujours quel seuil est franchi. */
+internal fun Color.siAttenuee(attenuee: Boolean): Color = if (attenuee) copy(alpha = 0.55f) else this
+
+/** Couleur d'un apport : celle du seuil franchi, plus pâle quand l'énergie explique l'alerte ([attenuee]). */
 @Composable
-internal fun couleurApport(conformite: ConformiteResult?, attenuee: Boolean): Color = when {
-    conformite == null -> MaterialTheme.colors.onSurface
-    attenuee -> couleurDiscrete()
-    else -> conformite.niveau.couleur
-}
+internal fun couleurApport(conformite: ConformiteResult?, attenuee: Boolean): Color =
+    conformite?.niveau?.couleur?.siAttenuee(attenuee) ?: MaterialTheme.colors.onSurface

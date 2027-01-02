@@ -19,6 +19,7 @@ import okio.BufferedSource
 // en ligne : pas de fichiers, pas de préférences persistantes, pas de mises à jour à vérifier.
 
 actual val isIosPlatform: Boolean = false
+actual val ecranTactile: Boolean = pointeurEstLeDoigt()
 actual val isWindowsPlatform: Boolean = estSousWindows()
 actual val installeeParMicrosoftStore: Boolean = false
 

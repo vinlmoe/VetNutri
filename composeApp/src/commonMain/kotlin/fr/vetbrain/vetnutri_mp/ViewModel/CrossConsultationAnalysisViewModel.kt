@@ -325,12 +325,14 @@ class CrossConsultationAnalysisViewModel(
                 val consultations = consultationRepository.getConsultationsForAnimals(animaux.map { it.uuid })
                 val items = animaux.flatMap { animal ->
                     consultations[animal.uuid].orEmpty().mapNotNull { consultation ->
-                        val referenceId = consultation.referenceGeneraleId ?: return@mapNotNull null
+                        val referenceId = consultation.referenceGeneraleId
+                        // Une copie d'examen se note même si l'étudiant n'a pas choisi de référentiel
+                        if (referenceId == null && animal.examExerciseId.isNullOrBlank()) return@mapNotNull null
                         // Un même référentiel sert à beaucoup de consultations : lu une fois
-                        if (referenceId !in references) {
+                        if (referenceId != null && referenceId !in references) {
                             references[referenceId] = referenceEvRepository.getReferenceEvById(referenceId)
                         }
-                        mapConsultation(animal, consultation, references[referenceId])
+                        mapConsultation(animal, consultation, referenceId?.let { references[it] })
                     }
                 }
                 _items.value = items.sortedBy { it.rawDate ?: SANS_DATE }

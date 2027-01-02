@@ -3,6 +3,7 @@ package fr.vetbrain.vetnutri_mp.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +41,9 @@ import fr.vetbrain.vetnutri_mp.Components.ChampRace
 import fr.vetbrain.vetnutri_mp.Components.ChampTexte
 import fr.vetbrain.vetnutri_mp.Components.DropdownField
 import fr.vetbrain.vetnutri_mp.Components.LigneRadio
+import fr.vetbrain.vetnutri_mp.Components.LocalEcranTactile
 import fr.vetbrain.vetnutri_mp.Data.ConsultationEv
+import fr.vetbrain.vetnutri_mp.Data.ManqueDeGroupe
 import fr.vetbrain.vetnutri_mp.Data.TypeAnimalTroupeau
 import fr.vetbrain.vetnutri_mp.Data.parametresType
 import fr.vetbrain.vetnutri_mp.Enumer.Espece
@@ -63,9 +67,13 @@ internal val couleurEnteteTroupeau = Color(0xFFE6F2F2)
 private val couleurFondGroupe = Color(0xFFFAFAFA)
 internal val formeCadreTroupeau = RoundedCornerShape(8.dp)
 
+/** En dessous (téléphone), le nom du groupe a sa propre ligne. */
+private val LARGEUR_GROUPE_SUR_UNE_LIGNE = 480.dp
+
 /** Nombre à point décimal, comme le reste de l'interface ; décimales selon l'ordre de grandeur, ou imposées. */
 internal fun formaterNombreTroupeau(v: Double?, decimalesImposees: Int? = null): String {
     if (v == null || !v.isFinite()) return "—"
+    if (v == 0.0 && decimalesImposees == null) return "0"
     val decimales = decimalesImposees ?: when {
         abs(v) >= 100.0 -> 0
         abs(v) >= 10.0 -> 1
@@ -82,6 +90,10 @@ internal fun formaterGrammesTroupeau(g: Double): String =
 /** Nombre d'individus du troupeau pour cette [consultation]. */
 internal fun List<TypeAnimalTroupeau>.effectif(consultation: ConsultationEv): Int =
     sumOf { consultation.parametresType(it).nombre.coerceAtLeast(0) }
+
+/** « 1 animal », « 12 animaux ». */
+internal fun texteNbAnimaux(nombre: Int): String =
+    if (nombre == 1) translate("troupeau.unAnimal") else translate("troupeau.nbAnimaux", nombre.toString())
 
 /** « Espèce, race, sexe » des individus du groupe, pour ce qui en est connu. */
 internal fun TypeAnimalTroupeau.details(espece: Espece? = especeEnum()): String = listOfNotNull(
@@ -124,7 +136,7 @@ internal fun CarteDeGroupe(contenu: @Composable ColumnScope.() -> Unit) =
 /**
  * Champ numérique positif, à trois décimales au plus. Il garde la saisie en cours et ne suit [valeur] (null : pas
  * encore renseignée) que si elle change ailleurs. Vidé, il appelle [onVide] ; sans elle, la valeur précédente reste et
- * le champ est signalé.
+ * le champ est signalé. [zeroVide] : zéro n'est pas une valeur, le champ est alors vide ; [erreur] le signale.
  */
 @Composable
 internal fun ChampNombreTroupeau(
@@ -133,10 +145,12 @@ internal fun ChampNombreTroupeau(
     onValide: (Double) -> Unit,
     modifier: Modifier = Modifier,
     entier: Boolean = false,
-    onVide: (() -> Unit)? = null
+    onVide: (() -> Unit)? = null,
+    zeroVide: Boolean = false,
+    erreur: Boolean = false
 ) {
     fun formater(v: Double?): String = when {
-        v == null -> ""
+        v == null || (zeroVide && v == 0.0) -> ""
         entier -> v.toLong().toString()
         else -> nombreCourt(v)
     }
@@ -144,7 +158,10 @@ internal fun ChampNombreTroupeau(
     fun valide(v: Double): Boolean = v >= 0.0 && (!entier || v == round(v))
 
     var texte by remember { mutableStateOf(formater(valeur)) }
-    LaunchedEffect(valeur) { if (texte.enNombre() != valeur) texte = formater(valeur) }
+    LaunchedEffect(valeur) {
+        val saisi = texte.enNombre() ?: if (zeroVide) 0.0 else null
+        if (saisi != valeur) texte = formater(valeur)
+    }
     val nombre = texte.enNombre()
     ChampTexte(
         value = texte,
@@ -155,7 +172,11 @@ internal fun ChampNombreTroupeau(
         },
         label = { Text(label, fontSize = 11.sp) },
         singleLine = true,
-        isError = if (nombre == null) valeur != null else !valide(nombre),
+        isError = erreur || when {
+            nombre != null -> !valide(nombre)
+            zeroVide -> texte.isNotBlank()
+            else -> valeur != null
+        },
         modifier = modifier
     )
 }
@@ -187,12 +208,14 @@ fun typesTroupeauParDefaut(espece: Espece? = null): MutableList<TypeAnimalTroupe
  * Groupes d'individus du troupeau : nom, nombre, poids moyen, espèce, race et sexe. Le troupeau
  * lui-même n'a ni espèce ni race : ce sont celles de ses individus. Nombre et poids sont les
  * valeurs par défaut des consultations ; référentiel et K se choisissent dans chaque consultation.
+ * [manques] : ce qui est à renseigner dans un groupe avant d'enregistrer, signalé sous ses champs.
  */
 @Composable
 fun EditeurTypesTroupeau(
     types: List<TypeAnimalTroupeau>,
     onChange: (List<TypeAnimalTroupeau>) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    manques: (TypeAnimalTroupeau) -> Set<ManqueDeGroupe> = { emptySet() }
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -203,6 +226,7 @@ fun EditeurTypesTroupeau(
             key(type.id) {
                 EditeurDeGroupe(
                     type = type,
+                    manques = manques(type),
                     onChange = { nouveau -> onChange(types.map { if (it.id == type.id) nouveau else it }) },
                     onRetirer = if (types.size > 1) ({ onChange(types.filterNot { it.id == type.id }) }) else null
                 )
@@ -225,40 +249,72 @@ fun EditeurTypesTroupeau(
 @Composable
 private fun EditeurDeGroupe(
     type: TypeAnimalTroupeau,
+    manques: Set<ManqueDeGroupe>,
     onChange: (TypeAnimalTroupeau) -> Unit,
     onRetirer: (() -> Unit)?
 ) = CarteDeGroupe {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        var nom by remember { mutableStateOf(type.nom) }
-        ChampTexte(
-            value = nom,
-            onValueChange = {
-                nom = it
-                onChange(type.copy(nom = it))
-            },
-            label = { Text(translate("troupeau.nomGroupe"), fontSize = 11.sp) },
-            singleLine = true,
-            modifier = Modifier.weight(1f)
-        )
-        ChampNombreTroupeau(
-            label = translate("troupeau.nombre"),
-            valeur = type.nombre.toDouble(),
-            onValide = { onChange(type.copy(nombre = it.toInt())) },
-            modifier = Modifier.width(90.dp),
-            entier = true
-        )
-        ChampNombreTroupeau(
-            label = translate("troupeau.poidsMoyen"),
-            valeur = type.poids,
-            onValide = { onChange(type.copy(poids = it)) },
-            modifier = Modifier.width(130.dp)
-        )
-        IconButton(
-            onClick = { onRetirer?.invoke() },
-            enabled = onRetirer != null,
-            modifier = Modifier.size(32.dp)
-        ) { Icon(Icons.Default.Close, translate("troupeau.retirerGroupe"), Modifier.size(16.dp)) }
+    val espacement = Arrangement.spacedBy(4.dp)
+    var nom by remember { mutableStateOf(type.nom) }
+
+    @Composable
+    fun Nom(modifier: Modifier) = ChampTexte(
+        value = nom,
+        onValueChange = {
+            nom = it
+            onChange(type.copy(nom = it))
+        },
+        label = { Text(translate("troupeau.nomGroupe"), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        singleLine = true,
+        modifier = modifier
+    )
+
+    @Composable
+    fun Retirer() = IconButton(
+        onClick = { onRetirer?.invoke() },
+        enabled = onRetirer != null,
+        modifier = Modifier.size(if (LocalEcranTactile.current) 48.dp else 32.dp)
+    ) { Icon(Icons.Default.Close, translate("troupeau.retirerGroupe"), Modifier.size(16.dp)) }
+
+    @Composable
+    fun Nombre(modifier: Modifier) = ChampNombreTroupeau(
+        label = translate("troupeau.nombre"),
+        valeur = type.nombre.toDouble(),
+        onValide = { onChange(type.copy(nombre = it.toInt())) },
+        modifier = modifier,
+        entier = true
+    )
+
+    @Composable
+    fun Poids(modifier: Modifier) = ChampNombreTroupeau(
+        label = translate("troupeau.poidsMoyen"),
+        valeur = type.poids,
+        onValide = { onChange(type.copy(poids = it)) },
+        modifier = modifier,
+        onVide = { onChange(type.copy(poids = 0.0)) },
+        zeroVide = true,
+        erreur = ManqueDeGroupe.POIDS in manques
+    )
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= LARGEUR_GROUPE_SUR_UNE_LIGNE) {
+            Row(horizontalArrangement = espacement, verticalAlignment = Alignment.CenterVertically) {
+                Nom(Modifier.weight(1f))
+                Nombre(Modifier.width(90.dp))
+                Poids(Modifier.width(130.dp))
+                Retirer()
+            }
+        } else Column(verticalArrangement = espacement) {
+            Row(horizontalArrangement = espacement, verticalAlignment = Alignment.CenterVertically) {
+                Nom(Modifier.weight(1f))
+                if (onRetirer != null) Retirer()
+            }
+            Row(horizontalArrangement = espacement) {
+                Nombre(Modifier.weight(1f))
+                Poids(Modifier.weight(1f))
+            }
+        }
     }
+    if (ManqueDeGroupe.POIDS in manques) AlerteTroupeau(translate("troupeau.poidsARenseigner"))
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
         DropdownField(
             label = translate("animal.species"),
@@ -277,6 +333,7 @@ private fun EditeurDeGroupe(
             modifier = Modifier.weight(1f)
         )
     }
+    if (ManqueDeGroupe.ESPECE in manques) AlerteTroupeau(translate("troupeau.especeARenseigner"))
     BandeauxStatutEspeces(listOfNotNull(type.especeEnum()))
     // Sur sa propre ligne : ses suggestions s'ouvrent dessous. Affichée dans la langue de l'interface,
     // enregistrée seulement si elle est modifiée.

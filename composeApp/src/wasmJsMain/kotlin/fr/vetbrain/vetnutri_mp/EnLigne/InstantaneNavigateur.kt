@@ -1,5 +1,6 @@
 package fr.vetbrain.vetnutri_mp.EnLigne
 
+import fr.vetbrain.vetnutri_mp.Examens.PosteExamen
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Sync.ApiException
 import kotlin.js.Promise
@@ -10,13 +11,15 @@ import kotlinx.coroutines.await
 // morceaux d'environ 1 Mo (jamais une seule chaîne de 45 Mo), puis libéré. Le navigateur garde le
 // fichier compressé dans son cache HTTP et le revalide par l'ETag.
 
-private fun telechargerInstantaneJs(): Promise<JsAny?> = js(
+/** [jeton] : poste d'un étudiant en épreuve, sans le cookie d'un compte ouvert dans ce navigateur ; null : session du compte. */
+private fun telechargerInstantaneJs(adresse: String, jeton: String?): Promise<JsAny?> = js(
         """(async () => {
         const options = { credentials: 'same-origin', headers: { 'Accept': 'application/json' } };
+        if (jeton !== null) { options.credentials = 'omit'; options.headers['X-Exam-Token'] = jeton; }
         // Instantané allégé (sans les valeurs nutritionnelles, lues à la demande) ; un serveur
         // qui ne l'a pas encore (404) : instantané complet.
-        let r = await fetch('/api/v1/catalog/snapshot?light=1', options);
-        if (r.status === 404) { r = await fetch('/api/v1/catalog/snapshot', options); }
+        let r = await fetch(adresse + '?light=1', options);
+        if (r.status === 404) { r = await fetch(adresse, options); }
         if (r.status === 404) { return true; } // rien n'est encore publié
         if (!r.ok) { throw new Error('HTTP ' + r.status); }
         globalThis.__vetnutriInstantane = await r.text();
@@ -87,10 +90,11 @@ class InstantaneNavigateur private constructor() : SourceInstantane {
     companion object {
         private const val TAILLE_MORCEAU = 1 shl 20
 
-        /** Télécharge l'instantané (cookie de session du navigateur, même origine). */
-        suspend fun charger(): SourceInstantane {
+        /** Télécharge l'instantané : cookie de session du navigateur, ou [jetonDEpreuve] d'un étudiant sans compte. */
+        suspend fun charger(jetonDEpreuve: String? = null): SourceInstantane {
+            val racine = if (jetonDEpreuve == null) "" else PosteExamen.RACINE
             // Dit au catalogue de ne pas redemander à chaque lecture une base partagée qui n'existe pas
-            if (telechargerInstantaneJs().await<JsAny?>() != null) {
+            if (telechargerInstantaneJs("/api/v1$racine/catalog/snapshot", jetonDEpreuve).await<JsAny?>() != null) {
                 throw ApiException(404, "catalog_not_published", translate("web.basePartageeAbsente"))
             }
             return InstantaneNavigateur()
