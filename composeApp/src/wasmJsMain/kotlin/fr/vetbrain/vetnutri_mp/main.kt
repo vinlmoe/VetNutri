@@ -131,11 +131,19 @@ fun main() {
 private suspend fun chargerTextes() {
     val langue = langueDuNavigateur().substringBefore('-').lowercase()
             .takeIf { it in LocalizationManager.LANGUES_PROPOSEES } ?: "fr"
-    val langues = if (langue == "fr") setOf("fr") else setOf("fr", "en", langue)
+    telechargerTextes("fr")
+    telechargerTextes(langue)
+    LocalizationManager.preparerLangue = ::telechargerTextes
+    LocalizationManager.initialize(langue)
+}
+
+/** Dépose les textes de [langue], et l'anglais qui complète les langues autres que le français. */
+private suspend fun telechargerTextes(langue: String) {
+    val langues = if (langue == "fr") setOf("fr") else setOf("en", langue)
     for (nom in langues.map { "strings_$it.json" }) {
+        if (RessourcesWeb.lire(nom) != null) continue
         sansBloquer(nom) { lireTexte(nom) }?.let { RessourcesWeb.deposer(nom, it) }
     }
-    LocalizationManager.initialize(langue)
 }
 
 /** Lecture publique : le cookie de session d'un compte connecté dans ce navigateur ne part pas. */

@@ -34,6 +34,12 @@ object LocalizationManager {
     var currentLocale by mutableStateOf("fr")
         private set
 
+    /** Rend lisibles les textes d'une langue avant son affichage : la version web les télécharge. */
+    var preparerLangue: suspend (String) -> Unit = {}
+
+    /** Dernière langue demandée : une préparation plus lente ne remplace pas un choix plus récent. */
+    private var langueDemandee: String? = null
+
     /**
      * Charge la langue choisie par l'utilisateur ; sans choix enregistré, garde celle du démarrage
      * (langue du navigateur ou du système).
@@ -55,13 +61,19 @@ object LocalizationManager {
 
     /** Langue choisie par l'utilisateur : affichée, puis gardée pour les prochaines ouvertures. */
     fun setLocale(locale: String) {
+        scope.launch { choisir(locale) }
+    }
+
+    /** Sans les textes de [locale] (connexion coupée), la langue affichée reste. */
+    internal suspend fun choisir(locale: String) {
+        langueDemandee = locale
         if (currentLocale == locale) return
+        lireOuNull(TAG, "Langue non préparée ($locale)") { preparerLangue(locale) }
+        if (langueDemandee != locale || textes(locale) == null) return
         currentLocale = locale
         loadStrings()
-        scope.launch {
-            lireOuNull(TAG, "Langue non enregistrée") {
-                createPreferencesStorage().saveString(KEY_LOCALE, locale)
-            }
+        lireOuNull(TAG, "Langue non enregistrée") {
+            createPreferencesStorage().saveString(KEY_LOCALE, locale)
         }
     }
 

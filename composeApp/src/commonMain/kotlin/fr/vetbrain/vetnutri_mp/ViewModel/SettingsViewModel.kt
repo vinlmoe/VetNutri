@@ -87,8 +87,6 @@ class SettingsViewModel(
 
     suspend fun getActiveAdvices(): List<HtmlSection> = conseilRepository?.getConseilsActifs()?.getOrThrow().orEmpty()
 
-    suspend fun getAdviceCount(): Int = conseilRepository?.getConseilsCount()?.getOrThrow() ?: 0
-
     /** Préférences courantes ; défaut si le dépôt n'est pas fourni (aperçus, tests). */
     suspend fun getLoadedPreferences(): PreferencesApplication =
             preferencesRepository?.getLoadedPreferences() ?: PreferencesApplication()
@@ -131,6 +129,9 @@ class SettingsViewModel(
 
     /** Réduit l'interface d'un pas. */
     fun decrementUiScale() = setUiScale(EchelleInterface.valeur - EchelleInterface.PAS)
+
+    /** Revient à la taille normale. */
+    fun resetUiScale() = setUiScale(1f)
 
     fun resetImportResult() {
         _importResult.value = null

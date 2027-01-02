@@ -1,15 +1,14 @@
 # Paramètres
 
-La roue dentée de l’écran principal ouvre les paramètres, en huit onglets.
+La roue dentée de l’écran principal ouvre les paramètres, en sept sections rangées en deux groupes, **Application** et **Données**. Elles sont à gauche sur un grand écran ; sur téléphone, touchez le nom de la section ouverte pour voir les autres.
 
-| **Onglet**                    | **À quoi il sert**                                                                                                                                                                                            |
+| **Section**                   | **À quoi elle sert**                                                                                                                                                                                          |
 |:------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Interface**                 | taille de l’interface (50 à 200 %)                                                                                                                                                                            |
+| **Interface**                 | langue (français, anglais, chinois) et taille de l’interface (50 à 200 %)                                                                                                                                     |
 | **Préférences**               | coordonnées du praticien pour l’ordonnance ; unité d’expression des besoins par espèce                                                                                                                        |
-| **Import/Export**             | échanges de données (animaux, aliments, recettes, équations, références, conseils)                                                                                                                            |
-| **Excel**                     | export et import des aliments en CSV compatible Excel                                                                                                                                                         |
+| **Import/Export**             | échanges de données (animaux, aliments, recettes, équations, références, conseils) ; aliments en CSV compatible Excel ; reprise de VetNutri 1 et 2                                                            |
 | **Recettes**                  | recettes enregistrées depuis les rations                                                                                                                                                                      |
-| **Administration**            | réimport des données initiales, sauvegardes, import VetNutri 2, maintenance                                                                                                                                   |
+| **Administration**            | réimport des données initiales, sauvegardes, maintenance                                                                                                                                                      |
 | **Compte et synchronisation** | serveur, connexion, espace, état de la synchronisation, conflits, envois refusés, propositions, données d’anciens espaces                                                                                     |
 | **Documents**                 | modules pour Word, PowerPoint et LaTeX ([Valeurs, tableaux et graphiques dans vos documents](Documents-Word-PowerPoint-et-LaTeX.md)) ; absent sur téléphone et tablette |
 
@@ -21,7 +20,7 @@ Saisissez vos informations (nom, numéro d’ordre, adresse, téléphone, e-mail
 
 *Préférences.*
 
-- **①** Les onglets des paramètres.
+- **①** Les sections des paramètres.
 - **②** Les coordonnées du praticien, reprises sur l’ordonnance.
 - **③** **Enregistrer** les coordonnées.
 - **④** **Expression des besoins par espèce** : l’unité dans laquelle les besoins sont affichés.
@@ -29,15 +28,19 @@ Saisissez vos informations (nom, numéro d’ordre, adresse, téléphone, e-mail
 
 ## Interface
 
-![Taille de l’interface.](images/29_param_interface.png)
+![Langue et taille de l’interface.](images/29_param_interface.png)
 
-*Taille de l’interface.*
+*Langue et taille de l’interface.*
+
+La langue change aussitôt, sans redémarrer. La version web reprend celle du navigateur à chaque ouverture.
 
 L’échelle agrandit ou réduit tout l’écran : textes, boutons, champs et fenêtres. Sur un écran étroit, une grande échelle fait passer l’application à la disposition d’un téléphone. Le réglage est gardé sur l’appareil ; dans la version web, seulement jusqu’à la fermeture de la page.
 
 ## Import, export et Excel
 
-L’onglet **Import/Export** exporte et importe des données au format API, avec une sélection avancée, et importe des aliments, des animaux ou des références nutritionnelles (`.vbnr.json`).
+La section **Import/Export** exporte et importe des données au format API, avec une sélection avancée, et importe des aliments ou des animaux.
+
+Elle reprend aussi les données des anciennes versions : **Importer depuis VetNutri 2** lit le dossier `db` d’une installation (application pour ordinateur), et **Importer des références de VetNutri 1** lit un fichier `.vbnr.json`.
 
 Dans un fichier de références, chaque besoin indique son unité : par Mcal (par 1000 kcal), par kg de poids, par kg de poids métabolique, par kg de matière sèche, en valeur absolue ou en ratio. Un besoin dont l’unité n’est pas reconnue (par exemple « DM ») n’est pas importé : il apparaît dans le compte rendu de l’import, pour que vous corrigiez le fichier.
 
@@ -45,11 +48,11 @@ Dans un fichier de références, chaque besoin indique son unité : par Mcal (pa
 
 *Import et export de données.*
 
-L’onglet **Excel** exporte et importe les aliments en CSV : séparateur point-virgule, encodage UTF-8, une ligne d’en-têtes, une colonne par nutriment avec l’unité dans l’en-tête. Une prévisualisation permet de vérifier les données avant de confirmer l’import. Si des colonnes portent un nutriment que l’application ne connaît pas, elle demande à la fin lesquels créer ; les valeurs des autres sont oubliées.
+Plus bas dans la même section, **Importer et exporter des aliments (CSV pour Excel)** traite les aliments en CSV : séparateur point-virgule, encodage UTF-8, une ligne d’en-têtes, une colonne par nutriment avec l’unité dans l’en-tête. Une prévisualisation permet de vérifier les données avant de confirmer l’import. Si des colonnes portent un nutriment que l’application ne connaît pas, elle demande à la fin lesquels créer ; les valeurs des autres sont oubliées.
 
-![Import et export Excel des aliments.](images/32_param_excel.png)
+![Import et export des aliments en CSV.](images/32_param_excel.png)
 
-*Import et export Excel des aliments.*
+*Import et export des aliments en CSV.*
 
 ## Recettes
 
@@ -64,16 +67,15 @@ L’onglet **Excel** exporte et importe les aliments en CSV : séparateur point-
 *Administration de la base.*
 
 - **①** Relancer l’import automatique des données initiales (aliments, référentiels, conseils).
-- **②** **Gérer les sauvegardes** ([Sauvegardes](Paramètres.md#sauvegardes)).
-- **③** Importer les données d’une installation VetNutri 2.
-- **④** Ajouter une même référence bibliographique à de nombreux aliments.
-- **⑤** Les actions irréversibles : vider une base de données.
+- **②** Ajouter une même référence bibliographique à de nombreux aliments.
+- **③** **Gérer les sauvegardes** ([Sauvegardes](Paramètres.md#sauvegardes)).
+- **④** Les actions irréversibles : vider une base de données.
 
 > **Attention**
 >
 > Les boutons rouges **Vider la base de données…** suppriment définitivement les aliments, les animaux, les référentiels, les équations ou les bibliographies. Faites une sauvegarde avant de les utiliser.
 
-Quand l’appareil est associé à un espace (onglet **Compte et synchronisation**), la base d’aliments, de référentiels, d’équations et de références est gérée par le serveur : l’import automatique et l’effacement de ces tables sont désactivés, et la suppression des animaux est aussi faite dans l’espace à la synchronisation suivante. Après un changement d’espace, les fiches de l’espace quitté restent sur l’appareil sans être envoyées au nouvel espace ; l’onglet **Compte et synchronisation** propose de les retirer.
+Quand l’appareil est associé à un espace (section **Compte et synchronisation**), la base d’aliments, de référentiels, d’équations et de références est gérée par le serveur : l’import automatique et l’effacement de ces tables sont désactivés, et la suppression des animaux est aussi faite dans l’espace à la synchronisation suivante. Après un changement d’espace, les fiches de l’espace quitté restent sur l’appareil sans être envoyées au nouvel espace ; la section **Compte et synchronisation** propose de les retirer.
 
 ## Sauvegardes
 

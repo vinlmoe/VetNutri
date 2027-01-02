@@ -1,19 +1,27 @@
 package fr.vetbrain.vetnutri_mp.View
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Button
 import androidx.compose.material.Card
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
@@ -34,18 +42,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import fr.vetbrain.vetnutri_mp.Components.BoutonPrincipal
+import fr.vetbrain.vetnutri_mp.Components.ChoixDeLangue
 import fr.vetbrain.vetnutri_mp.Data.ExamSession
 import fr.vetbrain.vetnutri_mp.Enumer.TextConstant
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Database
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.General
-import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Settings
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Startup
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Terms
-import fr.vetbrain.vetnutri_mp.Localization.LocalizationManager
-import fr.vetbrain.vetnutri_mp.Localization.deuxPoints
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Repository.ExportImportRepository.ImportCounts
 import fr.vetbrain.vetnutri_mp.Service.BackupService.BackupMetadata
@@ -55,8 +63,9 @@ import fr.vetbrain.vetnutri_mp.ViewModel.SettingsViewModel
 import fr.vetbrain.vetnutri_mp.ViewModel.StartupViewModel
 import kotlinx.coroutines.launch
 
-/** Langues proposées : code et clé du nom. */
-private val LANGUES = listOf("fr" to Settings.FRENCH, "en" to Settings.ENGLISH, "zh" to Settings.CHINESE)
+/** À partir de cette largeur, la présentation passe à gauche et la carte d'action à droite. */
+private val DEUX_COLONNES = 840.dp
+private val LARGEUR_CARTE = 440.dp
 
 /**
  * Accueil de l'application : contrôle la base, propose de la mettre à jour ou de reprendre une sauvegarde, et fait
@@ -86,42 +95,55 @@ fun StartupScreen(
     LaunchedEffect(etat) { etat.suivreLaBase() }
 
     val statut = etat.statut.takeUnless { etat.verification }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colors.background) {
-        Column(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+    val presentation = @Composable { large: Boolean ->
+        Presentation(large, rechercheVersion.echouee)
+    }
+    val carte = @Composable { avecContinuer: Boolean ->
+        CarteDemarrage {
+            if (statut == null) VerificationEnCours() else EtatBaseDemarrage(
+                etat, statut, onRestaurer = onShowBackupDialog, onExamen = { examenOuvert = true }
             ) {
-                ChoixDeLangue()
-                Presentation(onTesteurs = { testeursOuverts = true })
-                if (rechercheVersion.echouee) Text(
-                    translate("startup.updateCheckFailed"),
-                    style = MaterialTheme.typography.caption,
-                    color = VetNutriColors.Secondary,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(16.dp))
-                if (etat.verification) VerificationEnCours()
-                statut?.let {
-                    EtatBaseDemarrage(etat, it, onRestaurer = onShowBackupDialog, onExamen = { examenOuvert = true })
-                }
-                Spacer(Modifier.height(24.dp))
-                TextButton(onClick = { conditionsOuvertes = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        translate(Terms.FULL_TITLE),
-                        style = MaterialTheme.typography.caption,
-                        color = VetNutriColors.Secondary
-                    )
-                }
+                if (avecContinuer)
+                    BoutonContinuer(etat, statut, { conditionsOuvertes = true }, onContinuer = onDatabaseReady)
             }
-            statut?.let {
-                BarreContinuer(
-                    etat,
-                    it,
-                    onLireConditions = { conditionsOuvertes = true },
-                    onContinuer = onDatabaseReady
-                )
+        }
+    }
+    val pied = @Composable {
+        PiedDemarrage(onConditions = { conditionsOuvertes = true }, onTesteurs = { testeursOuverts = true })
+    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colors.background) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val hauteur = maxHeight
+            if (maxWidth >= DEUX_COLONNES) Row(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = hauteur)
+                    .padding(32.dp).wrapContentWidth().widthIn(max = 1000.dp),
+                horizontalArrangement = Arrangement.spacedBy(64.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    presentation(true)
+                    pied()
+                }
+                Box(Modifier.width(LARGEUR_CARTE)) { carte(true) }
+            } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        .widthIn(max = LARGEUR_CARTE + 32.dp).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    presentation(false)
+                    carte(false)
+                    pied()
+                }
+                // Toujours visible en bas de l'écran
+                if (statut != null) Surface(elevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp).wrapContentWidth()
+                            .widthIn(max = LARGEUR_CARTE)
+                    ) {
+                        BoutonContinuer(etat, statut, { conditionsOuvertes = true }, onContinuer = onDatabaseReady)
+                    }
+                }
             }
         }
     }
@@ -148,68 +170,57 @@ fun StartupScreen(
     if (testeursOuverts) TestersDialog(onDismiss = { testeursOuverts = false })
 }
 
+/** Logo, nom, description et version de l'application. */
 @Composable
-private fun ChoixDeLangue() = Row(
-    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-    horizontalArrangement = Arrangement.End,
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Text(
-        translate(Settings.LANGUAGE) + deuxPoints() + " ",
-        style = MaterialTheme.typography.caption,
-        color = VetNutriColors.Secondary
-    )
-    LANGUES.forEachIndexed { rang, (code, nom) ->
-        if (rang > 0) Text(
-            "|",
-            modifier = Modifier.padding(horizontal = 4.dp),
-            color = VetNutriColors.Secondary.copy(alpha = 0.5f)
-        )
-        TextButton(
-            onClick = { LocalizationManager.setLocale(code) },
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-        ) {
-            val choisie = LocalizationManager.currentLocale == code
+private fun Presentation(large: Boolean, rechercheEchouee: Boolean) = Column {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(if (large) 20.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppLogo(Modifier, size = if (large) 88.dp else 56.dp, tint = VetNutriColors.Primary, contentDescription = null)
+        Column {
             Text(
-                translate(nom),
-                color = if (choisie) VetNutriColors.Primary else VetNutriColors.Secondary,
-                fontWeight = if (choisie) FontWeight.Bold else FontWeight.Normal
+                translate(General.APP_NAME),
+                style = if (large) MaterialTheme.typography.h4 else MaterialTheme.typography.h5,
+                fontWeight = FontWeight.Bold,
+                color = VetNutriColors.PrimaryVariant
+            )
+            Text(
+                translate(Startup.VERSION, TextConstant.VERSION.value),
+                style = MaterialTheme.typography.body2,
+                color = VetNutriColors.Secondary
             )
         }
     }
+    Spacer(Modifier.height(if (large) 20.dp else 12.dp))
+    Text(
+        translate("web.connexion.gratuit"),
+        style = if (large) MaterialTheme.typography.h6 else MaterialTheme.typography.body1,
+        fontWeight = FontWeight.Normal
+    )
+    if (rechercheEchouee) Text(
+        translate("startup.updateCheckFailed"),
+        style = MaterialTheme.typography.caption,
+        color = VetNutriColors.Secondary,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
-/** Logo, nom et version, puis l'auteur et les remerciements, repliés : l'état de la base passe d'abord. */
+/** Langue, conditions générales, puis l'auteur et les remerciements, repliés. */
 @Composable
-private fun Presentation(onTesteurs: () -> Unit) {
+private fun PiedDemarrage(onConditions: () -> Unit, onTesteurs: () -> Unit) = Column {
     var depliee by remember { mutableStateOf(false) }
-    AppLogo(modifier = Modifier, size = 80.dp, tint = VetNutriColors.Primary, contentDescription = null)
-    Spacer(Modifier.height(24.dp))
-    Text(
-        translate(General.APP_NAME),
-        style = MaterialTheme.typography.h4,
-        fontWeight = FontWeight.Bold,
-        color = VetNutriColors.Primary
-    )
-    Text(
-        translate(Startup.SUBTITLE),
-        style = MaterialTheme.typography.subtitle1,
-        color = VetNutriColors.Secondary,
-        textAlign = TextAlign.Center
-    )
-    Text(
-        translate(Startup.VERSION, TextConstant.VERSION.value),
-        style = MaterialTheme.typography.caption,
-        color = VetNutriColors.Secondary.copy(alpha = 0.7f),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 4.dp)
-    )
-    Spacer(Modifier.height(16.dp))
-    TextButton(onClick = { depliee = !depliee }) {
+    val marge = PaddingValues(horizontal = 0.dp)
+    ChoixDeLangue()
+    TextButton(onClick = onConditions, contentPadding = marge) {
+        Text(translate(Terms.FULL_TITLE), style = MaterialTheme.typography.body2, color = VetNutriColors.Secondary)
+    }
+    TextButton(onClick = { depliee = !depliee }, contentPadding = marge) {
         Text(
             translate("startup.about", translate(Startup.AUTHOR_NAME)),
             style = MaterialTheme.typography.body2,
-            color = VetNutriColors.Secondary
+            color = VetNutriColors.Secondary,
+            modifier = Modifier.weight(1f, fill = false)
         )
         Icon(
             if (depliee) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -217,12 +228,21 @@ private fun Presentation(onTesteurs: () -> Unit) {
             tint = VetNutriColors.Secondary
         )
     }
-    if (depliee) {
+    if (depliee) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CarteAuteur()
-        Spacer(Modifier.height(16.dp))
         CarteRemerciements(onTesteurs)
-        Spacer(Modifier.height(8.dp))
     }
+}
+
+/** Carte blanche de l'état de la base et des actions. */
+@Composable
+private fun CarteDemarrage(contenu: @Composable ColumnScope.() -> Unit) = Card(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(10.dp),
+    elevation = 3.dp,
+    backgroundColor = Color.White
+) {
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = contenu)
 }
 
 @Composable
@@ -291,45 +311,37 @@ private fun CarteRemerciements(onTesteurs: () -> Unit) = Card(
 }
 
 @Composable
-private fun VerificationEnCours() {
-    CircularProgressIndicator(Modifier.size(48.dp), color = VetNutriColors.Primary)
-    Spacer(Modifier.height(16.dp))
-    Text(translate(Database.CHECKING_DB), style = MaterialTheme.typography.body1, textAlign = TextAlign.Center)
+private fun VerificationEnCours() = Row(
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    CircularProgressIndicator(Modifier.size(28.dp), color = VetNutriColors.Primary, strokeWidth = 3.dp)
+    Text(translate(Database.CHECKING_DB), style = MaterialTheme.typography.body1)
 }
 
-/** Barre toujours visible en bas de l'écran : accepter les conditions, puis continuer. */
+/** Accepter les conditions, puis continuer. */
 @Composable
-private fun BarreContinuer(
+private fun BoutonContinuer(
     etat: EtatDemarrage,
     statut: DatabaseStatus,
     onLireConditions: () -> Unit,
     onContinuer: () -> Unit
-) = Surface(elevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-    Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        val taille = Modifier.fillMaxWidth().height(48.dp)
-        val actif = !etat.ecritureEnCours
-        when {
-            !etat.conditionsAcceptees -> {
-                Text(
-                    translate("terms.required_message"),
-                    style = MaterialTheme.typography.caption,
-                    textAlign = TextAlign.Center
-                )
-                Button(onClick = onLireConditions, modifier = taille) { Text(translate("terms.read_accept")) }
-            }
-            (statut.needsUpdate || etat.donneesPlusRecentes) && !etat.catalogueDuServeur ->
-                OutlinedButton(onClick = onContinuer, enabled = actif, modifier = taille) {
-                    val libelle =
-                        if (statut.foodCount == 0) "startup.continueWithoutDb" else Startup.CONTINUE_NO_UPDATE
-                    Text(translate(libelle))
-                }
-            else -> Button(onClick = onContinuer, enabled = actif, modifier = taille) {
-                Text(translate("commun.continuer"))
-            }
+) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val taille = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    val actif = !etat.ecritureEnCours
+    when {
+        !etat.conditionsAcceptees -> {
+            Text(translate("terms.required_message"), style = MaterialTheme.typography.body2)
+            // Un seul bouton plein à la fois : l'installation de la base passe d'abord
+            if (etat.miseAJourUtile) OutlinedButton(onClick = onLireConditions, modifier = taille) {
+                Text(translate("terms.read_accept"))
+            } else BoutonPrincipal(translate("terms.read_accept"), taille, onClick = onLireConditions)
         }
+        etat.miseAJourUtile ->
+            OutlinedButton(onClick = onContinuer, enabled = actif, modifier = taille) {
+                val libelle = if (statut.foodCount == 0) "startup.continueWithoutDb" else Startup.CONTINUE_NO_UPDATE
+                Text(translate(libelle))
+            }
+        else -> BoutonPrincipal(translate("commun.continuer"), taille, actif, onClick = onContinuer)
     }
 }

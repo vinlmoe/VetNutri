@@ -2,7 +2,6 @@ package fr.vetbrain.vetnutri_mp.View.SettingsComponents
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
-import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +42,13 @@ fun SettingsSection(
     subtitle: String? = null,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
+    couleur: Color = VetNutriColors.Primary,
     content: @Composable () -> Unit
 ) {
     val apparition by rememberApparition(dureeMs = 300)
     Card(
-        modifier = modifier.fillMaxWidth().alpha(apparition).scale(0.95f + 0.05f * apparition),
-        backgroundColor = MaterialTheme.colors.surface,
+        modifier = modifier.fillMaxWidth().alpha(apparition),
+        backgroundColor = Color.White,
         elevation = AppSizes.elevationSmall,
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -63,7 +61,7 @@ fun SettingsSection(
                     Icon(
                         it,
                         contentDescription = null,
-                        tint = VetNutriColors.Primary,
+                        tint = couleur,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(Modifier.width(AppSizes.paddingSmall))
@@ -72,8 +70,8 @@ fun SettingsSection(
                     Text(
                         title,
                         style = MaterialTheme.typography.h6,
-                        color = VetNutriColors.Primary,
-                        fontWeight = FontWeight.Bold
+                        color = couleur,
+                        fontWeight = FontWeight.Medium
                     )
                     subtitle?.let {
                         Text(
@@ -85,20 +83,10 @@ fun SettingsSection(
                     }
                 }
             }
-            Divider(
-                color = VetNutriColors.Primary.copy(alpha = 0.2f),
-                thickness = 1.dp,
-                modifier = Modifier.padding(vertical = AppSizes.paddingSmall)
-            )
-            Box(Modifier.padding(top = AppSizes.paddingMedium)) { content() }
+            content()
         }
     }
 }
-
-/** Encadré d'information. */
-@Composable
-fun InfoSection(title: String, message: String, modifier: Modifier = Modifier) =
-    Encadre(title, message, VetNutriColors.Primary, translate(Settings.FEEDBACK_INFO), delaiMs = 100, modifier)
 
 /** Encadré d'avertissement. */
 @Composable

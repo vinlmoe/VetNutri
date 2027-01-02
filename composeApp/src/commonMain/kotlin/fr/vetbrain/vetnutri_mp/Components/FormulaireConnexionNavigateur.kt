@@ -1,26 +1,40 @@
 package fr.vetbrain.vetnutri_mp.Components
 
+import kotlinx.serialization.Serializable
+
 /** Actualité du site (texte brut), avec sa date déjà mise en forme. */
+@Serializable
 data class ActualiteConnexion(val date: String, val texte: String)
 
-/** Ce que montre le formulaire de connexion de la page (textes déjà traduits). */
+/**
+ * Ce que montre le formulaire de connexion de la page (textes déjà traduits) ; ni l'adresse ni le mot de passe. La page
+ * le reçoit en JSON et y lit ces noms.
+ */
+@Serializable
 data class EtatFormulaireConnexion(
+    /** Langue des textes, dite au navigateur et au lecteur d'écran. */
+    val langue: String,
     val titre: String,
     val intro: String,
     val info: String?,
     val libelleEmail: String,
     val libelleMotDePasse: String,
+    val libelleVoir: String,
     val introTotp: String,
     val libelleTotp: String,
     val totpDemande: Boolean,
     val erreur: String?,
     val enCours: Boolean,
     val libelleConnexion: String,
+    /** Retour à l'adresse et au mot de passe, quand le code est demandé. */
+    val libelleAutreCompte: String,
+    val sansCompte: String,
     val libelleInscription: String,
     val libelleConditions: String,
     val adresseConditions: String,
     val libelleConfidentialite: String,
     val adresseConfidentialite: String,
+    val titreRessources: String,
     val libelleGuide: String,
     val adresseGuide: String,
     val libelleGuideEnLigne: String,
@@ -59,6 +73,7 @@ interface FormulaireConnexionNavigateur {
     fun afficher(
         etat: EtatFormulaireConnexion,
         onConnecter: (String, String, String) -> Unit,
+        onAutreCompte: () -> Unit,
         onInscription: () -> Unit
     )
 

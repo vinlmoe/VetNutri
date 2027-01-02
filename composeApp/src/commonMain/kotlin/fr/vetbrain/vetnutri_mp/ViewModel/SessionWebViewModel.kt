@@ -217,6 +217,12 @@ class SessionWebViewModel(
         }
     }
 
+    /** Renonce au code demandé par le serveur : retour à l'adresse et au mot de passe. */
+    fun changerDeCompte() {
+        val courant = _etat.value as? EtatSessionWeb.Connexion ?: return
+        if (courant.totpDemande && !courant.enCours) _etat.value = EtatSessionWeb.Connexion()
+    }
+
     /**
      * Termine la connexion par Google ou Apple : [codeTotp] si le serveur l'a demandé,
      * [inscription] si aucun compte n'utilise l'adresse du fournisseur.

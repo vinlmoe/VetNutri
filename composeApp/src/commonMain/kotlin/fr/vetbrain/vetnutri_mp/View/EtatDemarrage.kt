@@ -77,6 +77,10 @@ internal class EtatDemarrage(
             return versionImportee?.let { compareVersions(integree, it) > 0 } ?: true
         }
 
+    /** Il manque des données, ou les données intégrées sont plus récentes ; sans objet si le serveur les gère. */
+    val miseAJourUtile: Boolean
+        get() = !catalogueDuServeur && (statut?.needsUpdate == true || donneesPlusRecentes)
+
     /** Mise à jour proposée d'office, parce que les données intégrées sont plus récentes. */
     private var miseAJourProposee by mutableStateOf(false)
 

@@ -129,7 +129,7 @@ fun AppWeb(conteneur: ConteneurWeb, outilDocuments: ((ConteneurWeb) -> OutilDocu
                     val info = listOfNotNull(annonces, e.info).joinToString(" ").takeIf { it.isNotEmpty() }
                     ConnexionWebView(
                             e.copy(info = info), conteneur.api.origine, fournisseurs, ecranAnnonces.actualites,
-                            session::connecter
+                            session::connecter, session::changerDeCompte
                     ) { session.ouvrirInscription() }
                 }
                 is EtatSessionWeb.ConnexionExterne -> ConnexionExterneWebView(e, conteneur.api.origine, session)
@@ -192,6 +192,7 @@ private fun ConnexionWebView(
         fournisseurs: List<String>,
         annonces: List<AnnonceSite>,
         onConnecter: (String, String, String) -> Unit,
+        onAutreCompte: () -> Unit,
         onInscription: () -> Unit
 ) {
     val actualites = annonces.map {
@@ -205,7 +206,7 @@ private fun ConnexionWebView(
     val formulaire = ConnexionNavigateur.formulaire
     if (formulaire != null) {
         val vue = etatDuFormulaire(etat, site, fournisseurs, actualites)
-        SideEffect { formulaire.afficher(vue, onConnecter, onInscription) }
+        SideEffect { formulaire.afficher(vue, onConnecter, onAutreCompte, onInscription) }
         DisposableEffect(formulaire) { onDispose { formulaire.masquer() } }
         return
     }
@@ -231,6 +232,8 @@ private fun ConnexionWebView(
         }
         etat.erreur?.let { Text(it, color = MaterialTheme.colors.error) }
         BoutonConnexion(etat.enCours) { onConnecter(email, motDePasse, code) }
+        if (etat.totpDemande)
+            BoutonTexte(translate("web.connexion.autreCompte"), !etat.enCours, onClick = onAutreCompte)
         val ouvrir = rememberOuvrirAdresse()
         BoutonsConnexionExterne(fournisseurs, !etat.enCours) { ouvrir(FournisseursIdentite.adresseDebut(site, it)) }
         BoutonTexte(translate("web.inscription.lien"), !etat.enCours, onClick = onInscription)
@@ -250,11 +253,13 @@ private fun etatDuFormulaire(
     fun adresse(f: String) = if (f in fournisseurs) FournisseursIdentite.adresseDebut(site, f) else ""
     val langue = LocalizationManager.currentLocale
     return EtatFormulaireConnexion(
+            langue = langue,
             titre = translate("web.connexion.titre"),
             intro = translate("web.connexion.intro"),
             info = etat.info,
             libelleEmail = translate("sync.connexion.email"),
             libelleMotDePasse = translate("commun.motDePasse"),
+            libelleVoir = translate("web.connexion.voir"),
             introTotp = translate("web.connexion.totpIntro"),
             libelleTotp = translate("web.connexion.totp"),
             totpDemande = etat.totpDemande,
@@ -262,11 +267,14 @@ private fun etatDuFormulaire(
             enCours = etat.enCours,
             libelleConnexion =
                     translate(if (etat.enCours) "web.connexion.enCours" else "commun.seConnecter"),
+            libelleAutreCompte = translate("web.connexion.autreCompte"),
+            sansCompte = translate("web.connexion.sansCompte"),
             libelleInscription = translate("web.inscription.lien"),
             libelleConditions = translate("legal.cgu"),
             adresseConditions = PagesLegales.conditions(site, langue),
             libelleConfidentialite = translate("legal.confidentialite"),
             adresseConfidentialite = PagesLegales.confidentialite(site, langue),
+            titreRessources = translate("web.connexion.ressources"),
             libelleGuide = translate("legal.guide"),
             adresseGuide = PagesLegales.guide(site, langue),
             libelleGuideEnLigne = translate("legal.guideEnLigne"),

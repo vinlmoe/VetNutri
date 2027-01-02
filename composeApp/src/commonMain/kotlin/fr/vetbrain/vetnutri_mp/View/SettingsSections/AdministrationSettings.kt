@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Button
 import androidx.compose.material.ButtonColors
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.CircularProgressIndicator
@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.CarteMessage
@@ -68,15 +67,14 @@ private class SuppressionEnMasse(
 private class ResultatImport(val texte: String, val reussi: Boolean)
 
 /**
- * Paramètres > Administration : mise à jour de la base partagée, sauvegardes, reprise de VetNutri 2
- * et suppressions en masse.
+ * Paramètres > Administration : mise à jour de la base partagée, sauvegardes et suppressions en
+ * masse.
  */
 @Composable
 fun AdministrationSettings(
         viewModel: SettingsViewModel,
         onAnimalListRefresh: () -> Unit,
         onBackupClick: () -> Unit = {},
-        onLegacyMigrationClick: () -> Unit = {},
         onBulkBiblioClick: () -> Unit = {},
         modifier: Modifier = Modifier
 ) {
@@ -92,47 +90,36 @@ fun AdministrationSettings(
 
     Column(
             modifier = modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (catalogueDuServeur) {
+            WarningSection(title = translate("settings.tabSync"), message = translate("admin.catalogueServeur"))
+        }
+        resultatImport?.let { r ->
+            CarteMessage(r.texte.takeIf { r.reussi }, r.texte.takeIf { !r.reussi }) { resultatImport = null }
+        }
+        SettingsSection(title = translate("admin.donneesPartagees"), icon = Icons.Default.AdminPanelSettings) {
+            BoutonImportAutomatique(viewModel, !catalogueDuServeur, { resultatImport = it }, onAnimalListRefresh)
+            BoutonIcone(Icons.Default.LibraryAdd, translate("admin.bibliographieEnMasse"), onClick = onBulkBiblioClick)
+        }
+        SettingsSection(title = translate("admin.sauvegardes"), icon = Icons.Default.Backup) {
+            BoutonSauvegardes(onBackupClick)
+        }
         SettingsSection(
-                title = translate(LocalizationKeys.Administration.TITLE),
-                subtitle = translate(LocalizationKeys.Administration.SUBTITLE),
-                icon = Icons.Default.AdminPanelSettings,
-                content = {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (catalogueDuServeur) {
-                            WarningSection(
-                                    title = translate("settings.tabSync"),
-                                    message = translate("admin.catalogueServeur")
-                            )
-                        }
-                        BoutonImportAutomatique(
-                            viewModel, !catalogueDuServeur, { resultatImport = it }, onAnimalListRefresh
-                        )
-                        OutilsFichiers(onBackupClick, onLegacyMigrationClick, onBulkBiblioClick)
-                        resultatImport?.let { r ->
-                            CarteMessage(r.texte.takeIf { r.reussi }, r.texte.takeIf { !r.reussi }) {
-                                resultatImport = null
-                            }
-                        }
-                        WarningSection(
-                                title = translate(LocalizationKeys.Administration.IRREVERSIBLE_TITLE),
-                                message = translate(LocalizationKeys.Administration.IRREVERSIBLE_MSG)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            suppressions(viewModel, onAnimalListRefresh).forEach { suppression ->
-                                BoutonIcone(
-                                        Icons.Default.Delete, translate(suppression.cleBouton),
-                                        actif = !suppression.duCatalogue || !catalogueDuServeur,
-                                        couleurs = couleursPleines(VetNutriColors.Error)
-                                ) { suppressionDemandee = suppression }
-                            }
-                        }
-                    }
-                }
-        )
+                title = translate(LocalizationKeys.Administration.IRREVERSIBLE_TITLE),
+                subtitle = translate(LocalizationKeys.Administration.IRREVERSIBLE_MSG),
+                icon = Icons.Default.Warning,
+                couleur = VetNutriColors.Error
+        ) {
+            suppressions(viewModel, onAnimalListRefresh).forEach { suppression ->
+                BoutonIcone(
+                        Icons.Default.Delete, translate(suppression.cleBouton),
+                        actif = !suppression.duCatalogue || !catalogueDuServeur,
+                        couleurs = ButtonDefaults.outlinedButtonColors(contentColor = VetNutriColors.Error)
+                ) { suppressionDemandee = suppression }
+            }
+        }
     }
-
     suppressionDemandee?.let { suppression ->
         DatabaseClearConfirmationDialog(
                 entityName = translate(suppression.cleEntite),
@@ -214,7 +201,7 @@ private fun BoutonImportAutomatique(
                     if (enCours) LocalizationKeys.Administration.AUTO_IMPORT_RUNNING
                     else LocalizationKeys.Administration.AUTO_IMPORT_ACTION
             ),
-            actif = actif && !enCours, attente = enCours, couleurs = couleursPleines(VetNutriColors.Primary)
+            actif = actif && !enCours, attente = enCours
     ) {
         enCours = true
         onResultat(null)
@@ -245,50 +232,33 @@ private fun BoutonImportAutomatique(
     }
 }
 
-/** Sauvegardes, reprise de VetNutri 2 et bibliographie en masse. */
+/** Accès aux sauvegardes de la base. */
 @Composable
-private fun OutilsFichiers(
-        onBackupClick: () -> Unit, onLegacyMigrationClick: () -> Unit, onBulkBiblioClick: () -> Unit
-) {
+private fun BoutonSauvegardes(onBackupClick: () -> Unit) {
     // Fichiers du poste : sans objet dans la version web, dont les données sont sur le serveur
     if (LocalModeEnLigne.current) {
-        Text(translate("web.admin.sansFichiers"), style = MaterialTheme.typography.caption)
+        Text(translate("web.admin.sansFichiers"), style = MaterialTheme.typography.body2)
     } else {
         BoutonIcone(
-                Icons.Default.Backup, translate(LocalizationKeys.Administration.MANAGE_BACKUPS),
-                couleurs = couleursPleines(VetNutriColors.Secondary), onClick = onBackupClick
-        )
-        BoutonIcone(
-                Icons.Default.Upload, translate(LocalizationKeys.Administration.IMPORT_LEGACY),
-                onClick = onLegacyMigrationClick
+                Icons.Default.Backup, translate(LocalizationKeys.Administration.MANAGE_BACKUPS), onClick = onBackupClick
         )
     }
-    BoutonIcone(Icons.Default.LibraryAdd, translate("admin.bibliographieEnMasse"), onClick = onBulkBiblioClick)
 }
 
-@Composable
-private fun couleursPleines(fond: Color): ButtonColors =
-        ButtonDefaults.buttonColors(backgroundColor = fond, contentColor = Color.White)
-
-/**
- * Bouton sur toute la largeur, icône puis texte ; sans [couleurs], bouton à contour. [attente] :
- * roue à la place de l'icône.
- */
+/** Bouton à contour sur toute la largeur, icône puis texte ; [attente] : roue à la place de l'icône. */
 @Composable
 private fun BoutonIcone(
         icone: ImageVector,
         texte: String,
         actif: Boolean = true,
         attente: Boolean = false,
-        couleurs: ButtonColors? = null,
+        couleurs: ButtonColors = ButtonDefaults.outlinedButtonColors(contentColor = VetNutriColors.PrimaryVariant),
         onClick: () -> Unit
+) = OutlinedButton(
+        onClick, Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 48.dp), enabled = actif, colors = couleurs
 ) {
-    val contenu: @Composable () -> Unit = {
-        if (attente) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-        else Icon(icone, contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(texte)
-    }
-    if (couleurs == null) OutlinedButton(onClick, Modifier.fillMaxWidth(), enabled = actif) { contenu() }
-    else Button(onClick, Modifier.fillMaxWidth(), enabled = actif, colors = couleurs) { contenu() }
+    if (attente) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+    else Icon(icone, contentDescription = null, modifier = Modifier.size(20.dp))
+    Spacer(Modifier.width(12.dp))
+    Text(texte, Modifier.weight(1f))
 }
