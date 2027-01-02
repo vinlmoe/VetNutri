@@ -70,17 +70,6 @@ Dans la liste des animaux, l’icône **Cas envoyés pour avis** mène à l’on
 
 Un livre peut renvoyer à des corrigés en ligne, publiés par un administrateur du site. Ils se lisent sans compte et n’ont pas de date de fin. Scannez le QR code imprimé sous le cas : sa consultation s’ouvre directement ; les rations et les graphiques sont dans le menu. Sans téléphone, allez sur la page de connexion de la version web, cliquez sur **Correction TD et livre** et tapez le code imprimé avec le numéro du cas, par exemple `ABCDE-23456-3` ; sans le numéro, la liste des corrigés s’affiche.
 
-## Publier les corrigés d’un livre (administrateur du site)
-
-1.  Dans la fiche de l’animal, **Accès public (TP, TD)**, choisissez **Livre : sans date de fin** à la place de la durée. **Montrer aussi votre réponse** se coche : décochez-la pour ne donner que l’énoncé.
-2.  Rangez les cas suivants dans le même livre : un seul code, un numéro par corrigé (200 au plus).
-3.  Dans l’onglet **Accès TP / TD**, **QR code** montre celui d’un corrigé et **Enregistrer tous les QR codes** les donne tous : une image SVG par corrigé, la liste des liens et une version LaTeX.
-4.  Avant d’imprimer, essayez chaque QR code avec un téléphone, et relisez les textes : le livre restera en ligne sans limite.
-
-> **À retenir**
->
-> Tant que le livre est ouvert, son code ne change pas et rien ne s’en supprime : les QR codes imprimés restent valables. Pour corriger un corrigé après l’impression, publiez de nouveau la fiche du même animal dans le même livre ; son QR code ne change pas.
-
 ---
 
 ← [Paramètres](Paramètres.md) · → [Version web](Version-web.md) · [Sommaire](README.md)

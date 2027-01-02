@@ -190,6 +190,26 @@ Pour seulement faire lire un cas en TP ou en TD, sans note, aucun compte n’est
 
 **Ce qui est extrait** : seul un administrateur du service réalise une extraction, pour une finalité et des critères précis. Les noms et coordonnées des propriétaires, le nom des animaux, l’identité des vétérinaires et des cliniques, les textes libres (observations, comptes rendus, prescriptions…) et les identifiants sont supprimés ; les dates deviennent des délais en jours, avec seulement l’année et la classe d’âge de la première consultation ; les combinaisons trop rares (espèce, race, sexe, stérilisation, âge, année) sont regroupées ou exclues. Le jeu de données n’est transmis, chiffré, qu’à un chercheur qui s’engage par écrit à ne pas chercher à réidentifier ; les résultats ne sont publiés que sous forme agrégée.
 
+## Programmes de recherche
+
+**Quand l’utiliser ?** Pour proposer à un client de faire participer son animal à une étude. Les études ouvertes aux animaux de cette espèce apparaissent sur la fiche, section **Identification**, carte **Programmes de recherche**. Sans étude en cours pour cette espèce, la carte n’apparaît pas. Il faut un compte de vétérinaire ou d’enseignant, et une fiche déjà synchronisée.
+
+![Une étude ouverte, sur la fiche d’un chien.](images/39_programme_fiche.png)
+
+*Une étude ouverte, sur la fiche d’un chien.*
+
+1.  **Critères et documents** montre la description de l’étude, ses critères et ses documents : formulaire de consentement, descriptif, protocole. Cliquez sur un document pour enregistrer son PDF.
+2.  Imprimez le formulaire de consentement, informez le propriétaire et faites-le signer. Vous gardez l’original : il ne s’envoie pas sur le site.
+3.  **Inclure l’animal** : cochez chaque critère après l’avoir vérifié (un critère de non-inclusion se coche quand il est **absent**), puis la signature du consentement, et donnez sa date. Le bouton ne s’active que tout rempli.
+
+![Vérifier les critères et dater le consentement.](images/40_programme_inclusion.png)
+
+*Vérifier les critères et dater le consentement.*
+
+L’animal reçoit un **numéro**, affiché sur sa fiche : c’est lui qui le désigne dans vos échanges avec l’équipe de recherche. Celle-ci voit le numéro, votre nom, celui de votre espace et les dates, jamais l’animal ni son propriétaire. **Aucune donnée du dossier n’est envoyée.**
+
+**Retirer du programme** est possible à tout moment. Si le propriétaire s’oppose à la recherche, cochez **Exclure de la recherche** : l’animal est retiré de tous ses programmes. Un troupeau, une copie d’examen ou l’animal d’un espace école ne peut pas être inclus.
+
 ---
 
 ← [Gérer les données](Gérer-les-données.md) · → [Fiches pour un TP ou un TD, sans compte](Fiches-pour-un-TP-ou-un-TD.md) · [Sommaire](README.md)
