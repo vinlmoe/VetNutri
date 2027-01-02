@@ -3,30 +3,32 @@ package fr.vetbrain.vetnutri_mp.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Button
-import androidx.compose.material.ButtonColors
-import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Card
 import androidx.compose.material.CircularProgressIndicator
+import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +58,7 @@ import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
 import fr.vetbrain.vetnutri_mp.Utils.DataB
 import fr.vetbrain.vetnutri_mp.Utils.messageLisible
 import fr.vetbrain.vetnutri_mp.Utils.rethrowIfCancellation
+import fr.vetbrain.vetnutri_mp.View.SettingsComponents.SettingsSection
 import kotlinx.coroutines.launch
 
 private const val TEXTES = "auto.view.excelimportexportcomponents"
@@ -81,27 +84,19 @@ fun ExcelImportExportSection(
     var importEnCours by remember { mutableStateOf(false) }
     val occupe = exportEnCours || importEnCours
 
-    Column(
-        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    SettingsSection(
+        title = translate("$TEXTES.import_export_excel_aliments"),
+        subtitle = translate("$TEXTES.cette_section_vous_permet_d_importer_et_exporter"),
+        icon = Icons.Default.TableChart,
+        modifier = modifier
     ) {
-        Card(Modifier.fillMaxWidth(), backgroundColor = VetNutriColors.Primary.copy(alpha = 0.1f), elevation = 2.dp) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    translate("$TEXTES.import_export_excel_aliments"),
-                    style = MaterialTheme.typography.h6,
-                    color = VetNutriColors.Primary
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    translate("$TEXTES.cette_section_vous_permet_d_importer_et_exporter"),
-                    style = MaterialTheme.typography.body2
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            SectionExport(excelFoodService, loadFoods, exportEnCours, occupe) { exportEnCours = it }
+            Divider()
+            SectionImport(excelFoodService, choisirFichierCsv, importEnCours, occupe) { importEnCours = it }
+            Divider()
+            FormatCsv()
         }
-        SectionExport(excelFoodService, loadFoods, exportEnCours, occupe) { exportEnCours = it }
-        SectionImport(excelFoodService, choisirFichierCsv, importEnCours, occupe) { importEnCours = it }
-        FormatCsv()
     }
 }
 
@@ -219,7 +214,6 @@ private fun SectionImport(
             icone = Icons.Default.Upload,
             enCours = enCours,
             actif = !occupe,
-            couleurs = ButtonDefaults.buttonColors(backgroundColor = VetNutriColors.Secondary),
             onClick = { optionsOuvertes = true }
         )
     }
@@ -267,11 +261,9 @@ private fun SectionImport(
 
 @Composable
 private fun CarteOperation(titre: String, contenu: @Composable ColumnScope.() -> Unit) =
-    Card(Modifier.fillMaxWidth(), elevation = 4.dp) {
-        Column(Modifier.padding(16.dp)) {
-            Text(titre, style = MaterialTheme.typography.h6, modifier = Modifier.padding(bottom = 8.dp))
-            contenu()
-        }
+    Column {
+        Text(titre, style = MaterialTheme.typography.subtitle1, modifier = Modifier.padding(bottom = 4.dp))
+        contenu()
     }
 
 @Composable
@@ -280,10 +272,9 @@ private fun BoutonOperation(
     icone: ImageVector,
     enCours: Boolean,
     actif: Boolean,
-    couleurs: ButtonColors = ButtonDefaults.buttonColors(),
     onClick: () -> Unit
-) = Button(onClick = onClick, enabled = actif, modifier = Modifier.fillMaxWidth(), colors = couleurs) {
-    if (enCours) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+) = OutlinedButton(onClick = onClick, enabled = actif, modifier = Modifier.heightIn(min = 48.dp)) {
+    if (enCours) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
     else Icon(icone, contentDescription = null)
     Spacer(Modifier.width(8.dp))
     Text(texte)
@@ -329,15 +320,15 @@ private fun CarteResultatImport(resultat: ExcelFoodService.ExcelImportResult, on
         )
     }
 
-/** Règles d'écriture du fichier et liste de ses colonnes. */
+/** Règles d'écriture du fichier et liste de ses colonnes, repliées. */
 @Composable
-private fun FormatCsv() = Card(Modifier.fillMaxWidth(), elevation = 2.dp) {
-    Column(Modifier.padding(16.dp)) {
-        Text(
-            translate("$TEXTES.format_csv_requis"),
-            style = MaterialTheme.typography.subtitle1,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+private fun FormatCsv() = Column {
+    var deplie by remember { mutableStateOf(false) }
+    TextButton(onClick = { deplie = !deplie }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text(translate("$TEXTES.format_csv_requis"))
+        Icon(if (deplie) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+    }
+    if (deplie) Column {
         listOf(
             "separateur_point_virgule",
             "encodage_utf_8",

@@ -17,7 +17,7 @@ Au tout premier démarrage, la base de l’application est vide. Trois actions, 
 
 ## Accepter les conditions d’utilisation
 
-1.  En bas de l’écran d’accueil, cliquez sur **Lire et accepter les conditions**.
+1.  Sur l’écran d’accueil, cliquez sur **Lire et accepter les conditions**.
 2.  Lisez les conditions, puis cliquez sur **J’accepte les conditions**.
 
 ![Conditions générales d’utilisation.](images/03_cgu.png)
@@ -26,7 +26,7 @@ Au tout premier démarrage, la base de l’application est vide. Trois actions, 
 
 ## Entrer dans l’application
 
-1.  Cliquez sur **Continuer**, qui a remplacé le bouton des conditions au bas de l’écran.
+1.  Cliquez sur **Continuer**, qui a remplacé le bouton des conditions (en bas de l’écran sur téléphone).
 
 ![Écran d’accueil prêt à l’emploi.](images/04_accueil_continuer.png)
 

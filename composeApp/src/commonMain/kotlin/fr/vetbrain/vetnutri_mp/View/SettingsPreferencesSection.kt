@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Card
@@ -100,7 +98,7 @@ private fun Preferences(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TitreDePartie("auto.view.settingsview.informations_utilisateur")
@@ -111,8 +109,8 @@ private fun Preferences(
             style = MaterialTheme.typography.body2,
             color = Color.Gray
         )
-        LazyColumn(Modifier.height(300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(Espece.valuesExcept(), key = { it.name }) { espece ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Espece.valuesExcept().forEach { espece ->
                 CarteEspece(espece, preferences, ::enregistrer, onClick = { onSpeciesClick(espece) })
             }
         }

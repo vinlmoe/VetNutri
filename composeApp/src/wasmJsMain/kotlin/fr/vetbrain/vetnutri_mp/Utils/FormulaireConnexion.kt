@@ -6,99 +6,127 @@ import kotlinx.serialization.json.Json
 
 // Formulaire `#connexion` de index.html : vrais champs, vus par le gestionnaire de mots de passe.
 
+/** La page lit tous les champs : ceux qui gardent leur valeur par défaut sont écrits aussi. */
+private val JSON_AVEC_DEFAUTS = Json { encodeDefaults = true }
+
 private fun formulairePresentJs(): Boolean = js("!!document.getElementById('connexion')")
 
-/** Branche une fois l'envoi du formulaire et le bouton d'inscription. */
-private fun brancherJs(onEnvoi: (String, String, String) -> Unit, onInscription: () -> Unit): Unit = js(
-        """{
-        const f = document.getElementById('connexion');
-        f.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (f.dataset.occupe === '1') return;
-            const email = document.getElementById('connexion-email').value;
-            const mdp = document.getElementById('connexion-mdp').value;
-            const code = document.getElementById('connexion-totp').value;
-            if (!email || !mdp) return;
-            onEnvoi(email, mdp, code);
-        });
-        document.getElementById('connexion-inscription').addEventListener('click', () => onInscription());
-    }"""
-)
-
-/** Remplit et montre le formulaire. Un appel JavaScript ne prend que des valeurs simples, d'où leur nombre. */
-private fun afficherJs(
-        titre: String, intro: String, info: String, libelleEmail: String, libelleMotDePasse: String,
-        introTotp: String, libelleTotp: String, totpDemande: Boolean, erreur: String, enCours: Boolean,
-        libelleConnexion: String, libelleInscription: String,
-        libelleConditions: String, adresseConditions: String,
-        libelleConfidentialite: String, adresseConfidentialite: String,
-        libelleGuide: String, adresseGuide: String, libelleGuideEnLigne: String, adresseGuideEnLigne: String,
-        libelleTelecharger: String, adresseTelecharger: String,
-        libelleOu: String, libelleGoogle: String, adresseGoogle: String, libelleApple: String, adresseApple: String,
-        libelleAccesPublic: String, adresseAccesPublic: String, auteur: String,
-        gratuit: String, libelleOubli: String, adresseOubli: String, libelleCours: String, adresseCours: String,
-        titreActualites: String, actualites: String
+/** Branche une fois l'envoi du formulaire et ses boutons. */
+private fun brancherJs(
+        onEnvoi: (String, String, String) -> Unit, onAutreCompte: () -> Unit, onInscription: () -> Unit
 ): Unit = js(
         """{
         const el = (id) => document.getElementById(id);
-        const texte = (id, valeur) => { const e = el(id); e.textContent = valeur; e.hidden = !valeur; };
+        const f = el('connexion'); const email = el('connexion-email'); const mdp = el('connexion-mdp');
+        const code = el('connexion-totp'); const voir = el('connexion-voir');
+        const montrer = (visible) => {
+            mdp.type = visible ? 'text' : 'password';
+            voir.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        };
+        f.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (f.dataset.occupe === '1') return;
+            // Champ oublié : désigné, et prêt à être rempli ; l'application dit ce qui manque
+            const vides = [email, mdp].filter((c) => !c.value.trim());
+            [email, mdp].forEach((c) => c.setAttribute('aria-invalid', vides.includes(c) ? 'true' : 'false'));
+            if (vides.length) { vides[0].focus(); }
+            // Le navigateur ne retient qu'un mot de passe masqué
+            montrer(false);
+            onEnvoi(email.value, mdp.value, code.value);
+        });
+        [email, mdp].forEach((c) => c.addEventListener('input', () => c.setAttribute('aria-invalid', 'false')));
+        // Le champ garde le curseur, et le clavier tactile reste ouvert
+        voir.addEventListener('mousedown', (e) => e.preventDefault());
+        voir.addEventListener('click', () => montrer(mdp.type === 'password'));
+        el('connexion-autre-compte').addEventListener('click', () => {
+            mdp.value = '';
+            code.value = '';
+            onAutreCompte();
+        });
+        el('connexion-inscription').addEventListener('click', () => onInscription());
+    }"""
+)
+
+/** Remplit et montre le formulaire ; [etat] : [EtatFormulaireConnexion] en JSON. Textes posés en texte brut, jamais en HTML. */
+private fun afficherJs(etat: String): Unit = js(
+        """{
+        const v = JSON.parse(etat);
+        const el = (id) => document.getElementById(id);
+        const texte = (id, valeur) => { const e = el(id); e.textContent = valeur || ''; e.hidden = !valeur; };
         const f = el('connexion');
         const dejaMontre = !f.hidden;
-        texte('connexion-titre', titre);
-        texte('connexion-intro', intro);
-        texte('connexion-info', info);
-        texte('connexion-erreur', erreur);
-        texte('connexion-auteur', auteur);
-        texte('connexion-gratuit', gratuit);
-        // Actualités : [[date, texte], …], posées en texte brut (jamais en HTML).
-        const nouvelles = JSON.parse(actualites);
-        el('connexion-actualites-titre').textContent = titreActualites;
-        el('connexion-actualites-liste').replaceChildren(...nouvelles.map(([date, contenu]) => {
+        const repondu = f.dataset.occupe === '1' && !v.enCours;
+        const etape = v.totpDemande ? 'code' : 'identifiants';
+        const nouvelleEtape = f.dataset.etape !== etape;
+        document.documentElement.lang = v.langue;
+        texte('connexion-titre', v.titre);
+        texte('connexion-intro', v.intro);
+        texte('connexion-info', v.info);
+        texte('connexion-erreur', v.erreur);
+        texte('connexion-auteur', v.auteur);
+        texte('connexion-gratuit', v.gratuit);
+        texte('connexion-email-libelle', v.libelleEmail);
+        texte('connexion-mdp-libelle', v.libelleMotDePasse);
+        texte('connexion-totp-libelle', v.libelleTotp);
+        texte('connexion-totp-intro', v.introTotp);
+        texte('connexion-sans-compte', v.sansCompte);
+        texte('connexion-ressources-titre', v.titreRessources);
+        texte('connexion-actualites-titre', v.titreActualites);
+        el('connexion-actualites-liste').replaceChildren(...v.actualites.map((a) => {
             const li = document.createElement('li');
             const quand = document.createElement('span');
             quand.className = 'date';
-            quand.textContent = date;
-            li.append(quand, contenu);
+            quand.textContent = a.date;
+            li.append(quand, a.texte);
             return li;
         }));
-        el('connexion-actualites').hidden = nouvelles.length === 0;
-        el('connexion-email-libelle').textContent = libelleEmail;
-        el('connexion-mdp-libelle').textContent = libelleMotDePasse;
-        el('connexion-totp-libelle').textContent = libelleTotp;
-        texte('connexion-totp-intro', totpDemande ? introTotp : '');
-        el('connexion-totp-bloc').hidden = !totpDemande;
+        el('connexion-actualites').hidden = v.actualites.length === 0;
+        const voir = el('connexion-voir');
+        voir.title = v.libelleVoir;
+        voir.setAttribute('aria-label', v.libelleVoir);
         // Code demandé : adresse et mot de passe restent ceux déjà saisis (lecture seule, pour
         // que le navigateur garde le formulaire entier en vue).
-        el('connexion-email').readOnly = totpDemande;
-        el('connexion-mdp').readOnly = totpDemande;
-        el('connexion-envoyer').textContent = libelleConnexion;
-        el('connexion-envoyer').disabled = enCours;
-        el('connexion-inscription').textContent = libelleInscription;
-        el('connexion-inscription').disabled = enCours;
-        const lien = (id, libelle, adresse) => { const a = el(id); a.textContent = libelle; a.href = adresse; };
-        lien('connexion-conditions', libelleConditions, adresseConditions);
-        lien('connexion-confidentialite', libelleConfidentialite, adresseConfidentialite);
-        lien('connexion-guide', libelleGuide, adresseGuide);
-        lien('connexion-guide-en-ligne', libelleGuideEnLigne, adresseGuideEnLigne);
-        lien('connexion-telecharger', libelleTelecharger, adresseTelecharger);
-        lien('connexion-acces-public', libelleAccesPublic, adresseAccesPublic);
-        lien('connexion-oubli', libelleOubli, adresseOubli);
-        lien('connexion-cours', libelleCours, adresseCours);
+        f.dataset.etape = etape;
+        el('connexion-totp-bloc').hidden = !v.totpDemande;
+        el('connexion-email').readOnly = v.totpDemande;
+        el('connexion-mdp').readOnly = v.totpDemande;
+        const bouton = (id, libelle) => { const b = el(id); b.textContent = libelle; b.disabled = v.enCours; };
+        bouton('connexion-envoyer', v.libelleConnexion);
+        bouton('connexion-inscription', v.libelleInscription);
+        bouton('connexion-autre-compte', v.libelleAutreCompte);
+        el('connexion-autre-compte').hidden = !v.totpDemande;
+        // Libellé dans le <span> du lien s'il en a un, à côté de son dessin
+        const lien = (id, libelle, adresse) => {
+            const a = el(id);
+            (a.querySelector('span') || a).textContent = libelle;
+            a.href = adresse;
+        };
+        lien('connexion-conditions', v.libelleConditions, v.adresseConditions);
+        lien('connexion-confidentialite', v.libelleConfidentialite, v.adresseConfidentialite);
+        lien('connexion-guide', v.libelleGuide, v.adresseGuide);
+        lien('connexion-guide-en-ligne', v.libelleGuideEnLigne, v.adresseGuideEnLigne);
+        lien('connexion-telecharger', v.libelleTelecharger, v.adresseTelecharger);
+        lien('connexion-acces-public', v.libelleAccesPublic, v.adresseAccesPublic);
+        lien('connexion-oubli', v.libelleMotDePasseOublie, v.adresseMotDePasseOublie);
+        lien('connexion-cours', v.libelleCours, v.adresseCours);
         // Continuer avec Google / Apple : la page part chez le fournisseur (même onglet).
         const externe = (id, libelle, adresse) => {
             const a = el(id);
+            lien(id, libelle, adresse);
             a.hidden = !adresse;
-            a.textContent = libelle;
-            if (adresse) { a.href = adresse; } else { a.removeAttribute('href'); }
-            a.setAttribute('aria-disabled', enCours ? 'true' : 'false');
+            if (!adresse) { a.removeAttribute('href'); }
+            a.setAttribute('aria-disabled', v.enCours ? 'true' : 'false');
         };
-        externe('connexion-google', libelleGoogle, adresseGoogle);
-        externe('connexion-apple', libelleApple, adresseApple);
-        texte('connexion-ou', (adresseGoogle || adresseApple) ? libelleOu : '');
-        f.dataset.occupe = enCours ? '1' : '0';
+        externe('connexion-google', v.libelleGoogle, v.adresseGoogle);
+        externe('connexion-apple', v.libelleApple, v.adresseApple);
+        texte('connexion-ou', (v.adresseGoogle || v.adresseApple) ? v.libelleOu : '');
+        f.dataset.occupe = v.enCours ? '1' : '0';
         f.hidden = false;
-        if (totpDemande && !enCours) { el('connexion-totp').focus(); }
-        else if (!dejaMontre) { el('connexion-email').focus(); }
+        // Curseur là où la saisie continue : code demandé, mot de passe refusé, ou adresse à l'ouverture
+        if (v.enCours) { return; }
+        if (v.totpDemande) { if (nouvelleEtape || repondu) { el('connexion-totp').select(); } }
+        else if (!dejaMontre || nouvelleEtape) { el('connexion-email').focus(); }
+        else if (repondu && v.erreur) { el('connexion-mdp').select(); }
     }"""
 )
 
@@ -108,6 +136,7 @@ private fun masquerJs(): Unit = js(
         const f = document.getElementById('connexion');
         if (!f) return;
         f.hidden = true;
+        delete f.dataset.etape;
         document.getElementById('connexion-mdp').value = '';
         document.getElementById('connexion-totp').value = '';
     }"""
@@ -137,33 +166,26 @@ fun formulaireConnexionDeLaPage(): FormulaireConnexionNavigateur? =
 
 private class FormulairePage : FormulaireConnexionNavigateur {
     private var onConnecter: (String, String, String) -> Unit = { _, _, _ -> }
+    private var onAutreCompte: () -> Unit = {}
     private var onInscription: () -> Unit = {}
 
     init {
-        brancherJs({ email, motDePasse, code -> onConnecter(email, motDePasse, code) }, { onInscription() })
+        brancherJs(
+                { email, motDePasse, code -> onConnecter(email, motDePasse, code) },
+                { onAutreCompte() }, { onInscription() }
+        )
     }
 
     override fun afficher(
             etat: EtatFormulaireConnexion,
             onConnecter: (String, String, String) -> Unit,
+            onAutreCompte: () -> Unit,
             onInscription: () -> Unit
     ) {
         this.onConnecter = onConnecter
+        this.onAutreCompte = onAutreCompte
         this.onInscription = onInscription
-        afficherJs(
-                etat.titre, etat.intro, etat.info.orEmpty(), etat.libelleEmail, etat.libelleMotDePasse,
-                etat.introTotp, etat.libelleTotp, etat.totpDemande, etat.erreur.orEmpty(), etat.enCours,
-                etat.libelleConnexion, etat.libelleInscription,
-                etat.libelleConditions, etat.adresseConditions,
-                etat.libelleConfidentialite, etat.adresseConfidentialite,
-                etat.libelleGuide, etat.adresseGuide, etat.libelleGuideEnLigne, etat.adresseGuideEnLigne,
-                etat.libelleTelecharger, etat.adresseTelecharger,
-                etat.libelleOu, etat.libelleGoogle, etat.adresseGoogle, etat.libelleApple, etat.adresseApple,
-                etat.libelleAccesPublic, etat.adresseAccesPublic, etat.auteur,
-                etat.gratuit, etat.libelleMotDePasseOublie, etat.adresseMotDePasseOublie,
-                etat.libelleCours, etat.adresseCours, etat.titreActualites,
-                Json.encodeToString(etat.actualites.map { listOf(it.date, it.texte) })
-        )
+        afficherJs(JSON_AVEC_DEFAUTS.encodeToString(etat))
     }
 
     override fun masquer() = masquerJs()

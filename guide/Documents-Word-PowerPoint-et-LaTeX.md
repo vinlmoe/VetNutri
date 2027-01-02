@@ -17,11 +17,11 @@
 
 Ils sont livrés avec l’application : il n’y a rien à télécharger. Ouvrez **Paramètres** \> **Documents**.
 
-![Paramètres, onglet Documents.](images/44_documents_parametres.png)
+![Paramètres, section Documents.](images/44_documents_parametres.png)
 
-*Paramètres, onglet Documents.*
+*Paramètres, section Documents.*
 
-- **①** Onglet **Documents**.
+- **①** Section **Documents**.
 - **②** **Installer** ou **Retirer** le module de Word et celui de PowerPoint.
 - **③** Écrire les fichiers des modules et leur mode d’emploi dans un dossier, pour un autre poste.
 - **④** Relier un document LaTeX, une fois par document.

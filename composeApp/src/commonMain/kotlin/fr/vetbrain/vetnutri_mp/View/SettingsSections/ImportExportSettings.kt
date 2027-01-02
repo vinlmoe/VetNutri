@@ -2,13 +2,13 @@ package fr.vetbrain.vetnutri_mp.View.SettingsSections
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.AlertDialog
@@ -19,31 +19,35 @@ import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.vetbrain.vetnutri_mp.Components.BoutonPrincipal
 import fr.vetbrain.vetnutri_mp.Components.IconButtonWithTooltip
 import fr.vetbrain.vetnutri_mp.Components.JournalImport
+import fr.vetbrain.vetnutri_mp.Components.couleurDiscrete
+import fr.vetbrain.vetnutri_mp.LocalModeEnLigne
+import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Administration
 import fr.vetbrain.vetnutri_mp.Localization.LocalizationKeys.Settings
 import fr.vetbrain.vetnutri_mp.Localization.translate
 import fr.vetbrain.vetnutri_mp.Repository.ExportImportRepository.ExportSelectionOptions
 import fr.vetbrain.vetnutri_mp.Theme.VetNutriColors
-import fr.vetbrain.vetnutri_mp.Utils.lireOuNull
 import fr.vetbrain.vetnutri_mp.View.DialogueOptionsImport
+import fr.vetbrain.vetnutri_mp.View.ExcelImportExportSection
 import fr.vetbrain.vetnutri_mp.View.FenetreSelectionAliments
 import fr.vetbrain.vetnutri_mp.View.SelectionAnimauxExport
 import fr.vetbrain.vetnutri_mp.View.SelectionChargee
@@ -51,6 +55,7 @@ import fr.vetbrain.vetnutri_mp.View.SelectionConseilsExport
 import fr.vetbrain.vetnutri_mp.View.SelectionEquationsExport
 import fr.vetbrain.vetnutri_mp.View.SelectionRecettesExport
 import fr.vetbrain.vetnutri_mp.View.SelectionReferencesExport
+import fr.vetbrain.vetnutri_mp.View.SettingsComponents.SettingsSection
 import fr.vetbrain.vetnutri_mp.View.echec
 import fr.vetbrain.vetnutri_mp.View.reussite
 import fr.vetbrain.vetnutri_mp.ViewModel.ImportViewModel
@@ -69,6 +74,10 @@ private class SelectionExport(viewModel: SettingsViewModel) {
     val referentiels = SelectionChargee("exportApi.erreurReferentiels", viewModel::getAllReferences)
     val conseils = SelectionChargee("exportApi.erreurConseils", viewModel::getActiveAdvices)
 
+    /** Rien de choisi : toute la base s'exporte. */
+    val vide: Boolean
+        get() = listOf(animaux, aliments, recettes, equations, referentiels, conseils).all { it.choisis.isEmpty() }
+
     fun options() = ExportSelectionOptions(
         animalIds = animaux.choisis,
         foodIds = aliments.choisis,
@@ -79,37 +88,45 @@ private class SelectionExport(viewModel: SettingsViewModel) {
     )
 }
 
-/** Paramètres > Import/Export : fichier de l'application, aliments, animaux et référentiels. */
+/** Paramètres > Import/Export : fichier de l'application, aliments, animaux, anciennes versions, aliments en CSV. */
 @Composable
 fun ImportExportSettings(
     viewModel: SettingsViewModel,
     importViewModel: ImportViewModel,
     onImportAnimals: () -> Unit,
+    onLegacyMigrationClick: () -> Unit,
     onAnimalListRefresh: () -> Unit
 ) {
     val selection = remember(viewModel) { SelectionExport(viewModel) }
+    val serviceCsv = remember(viewModel) { viewModel.serviceCsvAliments() }
     var optionsAliments by remember { mutableStateOf(false) }
     val messageReferentiels by importViewModel.nutritionalRequirementImportResultMessage.collectAsState()
 
-    Column(Modifier.fillMaxSize()) {
-        CarteNombreConseils(viewModel)
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        messageReferentiels?.let { CarteMessage(it, onFermer = importViewModel::resetImportResult) }
+        SettingsSection(translate("auto.view.settingsview.export_api"), icon = Icons.Default.Upload) {
             ChoixExport(selection)
-            messageReferentiels?.let { CarteMessage(it, onFermer = importViewModel::resetImportResult) }
-            BoutonLarge(translate(Settings.EXPORT_API)) { viewModel.exporterVersFichier(selection.options()) }
-            BoutonLarge(translate(Settings.IMPORT_API), viewModel::importApiFromFileUI)
-            BoutonLarge(translate("auto.view.settingsview.importer_des_aliments")) { optionsAliments = true }
-            BoutonLarge(translate(Settings.IMPORT_ANIMALS), onImportAnimals)
-            BoutonLarge(
+            Spacer(Modifier.height(12.dp))
+            BoutonPrincipal(translate(Settings.EXPORT_API)) { viewModel.exporterVersFichier(selection.options()) }
+        }
+        SettingsSection(translate("settings.importTitre"), icon = Icons.Default.Download) {
+            LigneImport(translate(Settings.IMPORT_API), viewModel::importApiFromFileUI)
+            LigneImport(translate("auto.view.settingsview.importer_des_aliments")) { optionsAliments = true }
+            LigneImport(translate(Settings.IMPORT_ANIMALS), onImportAnimals)
+            // Lit le dossier d'une installation : sans objet dans la version web
+            if (!LocalModeEnLigne.current) {
+                LigneImport(translate(Administration.IMPORT_LEGACY), onLegacyMigrationClick)
+            }
+            LigneImport(
                 translate("auto.view.settingsview.importer_des_references_nutritionnelles_vbnr_jso"),
                 importViewModel::importNutritionalRequirementsFromFileUI
             )
         }
+        serviceCsv?.let { ExcelImportExportSection(excelFoodService = it, loadFoods = viewModel::getAllFoods) }
     }
-
     SuiviImport(viewModel, onAnimalListRefresh)
     if (optionsAliments) DialogueOptionsImport(
         titre = translate("auto.view.settingsview.options_d_import_des_aliments"),
@@ -123,67 +140,38 @@ fun ImportExportSettings(
     }
 }
 
+/** Une nature de fichier à importer. */
 @Composable
-private fun BoutonLarge(texte: String, onClick: () -> Unit) =
-    BoutonPrincipal(texte, Modifier.fillMaxWidth(), onClick = onClick)
-
-@Composable
-private fun CarteNombreConseils(viewModel: SettingsViewModel) {
-    // Relu à la fin d'un import, qui peut ajouter des conseils
-    val dernierImport by viewModel.importResult.collectAsState()
-    val nombre by produceState(0, viewModel, dernierImport) {
-        lireOuNull(TAG, "Nombre de conseils illisible") { viewModel.getAdviceCount() }?.let { value = it }
-    }
-    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), backgroundColor = VetNutriColors.Primary.copy(alpha = 0.1f)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Default.Info,
-                contentDescription = translate("database.stat.conseils"),
-                tint = VetNutriColors.Primary
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "${translate(Settings.CONSEILS_COUNT)}$nombre",
-                style = MaterialTheme.typography.body2,
-                color = VetNutriColors.Primary,
-                fontWeight = FontWeight.Medium
-            )
-        }
-    }
+private fun LigneImport(texte: String, onClick: () -> Unit) = TextButton(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    contentPadding = PaddingValues(horizontal = 4.dp)
+) {
+    Text(texte, Modifier.weight(1f))
+    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
 }
 
 /** Résumé de la sélection d'export et, dépliés à la demande, les boutons qui la composent. */
 @Composable
 private fun ChoixExport(selection: SelectionExport) {
     var deplie by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(
-                translate("auto.view.settingsview.export_api"),
-                style = MaterialTheme.typography.subtitle1,
-                fontWeight = FontWeight.Medium
+    Text(
+        if (selection.vide) translate("exportApi.touteLaBase") else with(selection) {
+            translate(
+                "exportApi.resumeSelection",
+                animaux.nombre,
+                aliments.nombre,
+                recettes.nombre,
+                equations.nombre,
+                referentiels.nombre,
+                conseils.nombre
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                with(selection) {
-                    translate(
-                        "exportApi.resumeSelection",
-                        animaux.nombre,
-                        aliments.nombre,
-                        recettes.nombre,
-                        equations.nombre,
-                        referentiels.nombre,
-                        conseils.nombre
-                    )
-                },
-                style = MaterialTheme.typography.body2,
-                color = Color.Gray
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { deplie = !deplie }) {
-                Text(translate(if (deplie) "exportApi.masquerSelection" else "exportApi.afficherSelection"))
-            }
-        }
+        },
+        style = MaterialTheme.typography.body2,
+        color = couleurDiscrete()
+    )
+    TextButton(onClick = { deplie = !deplie }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+        Text(translate(if (deplie) "exportApi.masquerSelection" else "exportApi.afficherSelection"))
     }
     if (!deplie) return
 
